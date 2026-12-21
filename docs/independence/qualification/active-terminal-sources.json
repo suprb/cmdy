@@ -308,8 +308,8 @@
     {
       "mode": "100644",
       "path": "App/BlockOverlayView.swift",
-      "sha256": "04c395c499056fa45dd7e5ca74f9c985758aa3e4c06947ea7a85e5920787c5dd",
-      "size": 19247
+      "sha256": "c1409429c072c7c82defc66646fc714d0a753289912d4365ff987da7df32958f",
+      "size": 19382
     },
     {
       "mode": "100644",
@@ -344,8 +344,8 @@
     {
       "mode": "100644",
       "path": "App/CmdyEditor.swift",
-      "sha256": "b90c453b744a389f4c897379f1a45b3661409891874252484753da090f7990b5",
-      "size": 35789
+      "sha256": "51e6a502ac22627f1cf69e049d69576b3275c6bf298c9350a634ee079bfb9a1a",
+      "size": 35911
     },
     {
       "mode": "100644",
@@ -416,14 +416,14 @@
     {
       "mode": "100644",
       "path": "App/CmdySurfaceContractHarness.swift",
-      "sha256": "1a501a08ec462be646b0d8d793a7afc98b15c04ccdef757ca9e3e5c75491d824",
-      "size": 24012
+      "sha256": "e39f25c398dcfee4cffa29b53a6c1928e455ee52c5035b3e150092a0b22d00b4",
+      "size": 30975
     },
     {
       "mode": "100644",
       "path": "App/CmdyTerminalSurface.swift",
-      "sha256": "29d9396169632c5a4f336dac870056f42c65fb49d35a67cc3fadb613d2bc45c4",
-      "size": 95403
+      "sha256": "bbd720ad6f584ada05db06b595c55a1eb9db63fb757a1c602aee88d9a20d7637",
+      "size": 100719
     },
     {
       "mode": "100644",
@@ -608,20 +608,20 @@
     {
       "mode": "100644",
       "path": "App/TerminalLinkOpener.swift",
-      "sha256": "9649977958bb764b0386c603cf3dde31d21b56ca01cf5f136d1cd7f2db98dce2",
-      "size": 2278
+      "sha256": "73b0d789a1c83db5a6f645a5205b5f8dc8464b8f3376f65c836a6514f2c0be2f",
+      "size": 2262
     },
     {
       "mode": "100644",
       "path": "App/TerminalModel.swift",
-      "sha256": "421033454da943bafec5e0f35ca25471e323d403f05b53a8d4c89d251f3e6955",
-      "size": 30996
+      "sha256": "7e5afaee79785d30ccd996b5876c985b319732da017e64718fd3c65b7faec126",
+      "size": 31219
     },
     {
       "mode": "100644",
       "path": "App/TerminalPane.swift",
-      "sha256": "c998cb55baf1be4ed8ad71eecbc7d294356996642c8dbb7307873f4e58f19000",
-      "size": 93289
+      "sha256": "c1a78fe70eac161ebabd1a18e308ab0ea63c18fb15272667fa5cd07dc279b15c",
+      "size": 93544
     },
     {
       "mode": "100644",
@@ -650,8 +650,8 @@
     {
       "mode": "100644",
       "path": "App/TerminalWindowController.swift",
-      "sha256": "c8cbc47e3766432e8f588ca1798b1ca3937dd28c567ab52c638074262ba73ab4",
-      "size": 280791
+      "sha256": "3851365c3438e8f5e16d368cc9358a3a2cee9f971a292f5bdc58f10d01ecda3d",
+      "size": 280765
     },
     {
       "mode": "100644",
@@ -698,8 +698,8 @@
     {
       "mode": "100644",
       "path": "App/main.swift",
-      "sha256": "b51c62e720be24cd4d62af5da6e6daff84eb27926bf9b96bef08f2ff358e9145",
-      "size": 74951
+      "sha256": "1e95e5776d05f228c1009360c51398047cdc4965da176817ca7a4e6a45042e03",
+      "size": 77873
     },
     {
       "mode": "100644",
@@ -896,8 +896,8 @@
     {
       "mode": "100644",
       "path": "Core/Sources/CmdyCoreZig/CmdyTerminal.swift",
-      "sha256": "d59d9cab5e67edaa5fba82ab47b95e341078e0ab7b6e6127543e114868538394",
-      "size": 24397
+      "sha256": "c7d0ae1262a7a89a1760f28c35d0200d9fd1d7f7eca4b918c29c08fc63775cd2",
+      "size": 24484
     },
     {
       "mode": "100644",
@@ -908,8 +908,8 @@
     {
       "mode": "100644",
       "path": "Core/Sources/CmdyCoreZig/CoreTerminalSnapshotViewport.swift",
-      "sha256": "88cf6b2244db05f2709ffa5283c80627a92d9ae9e54ab578e2b6a4fa20ca481b",
-      "size": 1173
+      "sha256": "bf638328831603190ca3c91ea6c6eb3fa692d8e630302170d163899f2c29c81f",
+      "size": 1213
     },
     {
       "mode": "100644",
@@ -974,8 +974,8 @@
     {
       "mode": "100644",
       "path": "Core/Sources/CmdyCoreZig/SnapshotValues.swift",
-      "sha256": "bc5159844d240499323a7489dc2f08139c732a78feff71325e9437d7a2d57fee",
-      "size": 12683
+      "sha256": "ddfe231d8812dc3256f93d6ca25cfe479b51b028c801d62e819d172d24970398",
+      "size": 13756
     },
     {
       "mode": "100644",
@@ -1100,8 +1100,8 @@
     {
       "mode": "100644",
       "path": "Core/Sources/CmdyNative/include/cmdy_render_schedule.h",
-      "sha256": "c6add8899c81efde823e053669c6572bbd9836c5966eddf3ba67dd564defc457",
-      "size": 9232
+      "sha256": "fc1b4a2861b7233ea4e71418941912900018c53305e46310b6c4165891e8ebfa",
+      "size": 9268
     },
     {
       "mode": "100644",
@@ -1244,8 +1244,8 @@
     {
       "mode": "100644",
       "path": "Core/Zig/dispatch.zig",
-      "sha256": "55a2bb21602d3ecc7f178d8786afb54ef1bece47b5dc695297cfd74961e7e400",
-      "size": 48695
+      "sha256": "5bdedfe94df5ffe5ad6e14762e4dfe4ebe116b62e30f5a4dd40a34713e77056d",
+      "size": 48742
     },
     {
       "mode": "100644",
@@ -1430,8 +1430,8 @@
     {
       "mode": "100644",
       "path": "Core/Zig/render_geometry.zig",
-      "sha256": "9355057313cdb66e13f21cf72f2cf7312c4279ea8a7b1367a6ff2ae2f52a7534",
-      "size": 13945
+      "sha256": "4a341c43be76ac68917a4a2231df1bdaf636a96138a2b7920500b430e7131c47",
+      "size": 14310
     },
     {
       "mode": "100644",
@@ -1508,20 +1508,20 @@
     {
       "mode": "100644",
       "path": "Core/Zig/render_schedule.zig",
-      "sha256": "c1ad70701ba7f7bd379bcdd3f6e075fe0d36cbe9e13ecbbf0db5956352684201",
-      "size": 52625
+      "sha256": "167ba8c39f13e80c1f38507cb7c78f1353b1bf0e29924ecfcfaf6a9ffd803179",
+      "size": 56695
     },
     {
       "mode": "100644",
       "path": "Core/Zig/render_schedule_abi.zig",
-      "sha256": "71423b8b765cd26232d03f8446e6c56820589eabc9ecaa6b9ae3a6904aaccc6f",
-      "size": 10417
+      "sha256": "7efd413242c56a0097b3cfa0b0343966c7f287d5c0ce23c36d5eafc0fdde75e2",
+      "size": 10460
     },
     {
       "mode": "100644",
       "path": "Core/Zig/render_session.zig",
-      "sha256": "d5dc75f6de8d38650296f8ba9485f5e937c0f0cd9e5ddd2b470fb1805fa74570",
-      "size": 62866
+      "sha256": "d0a144ea1f67e287481eacaa4c8be69c86efa37a17cfd60676452ac2f2ef2c98",
+      "size": 62861
     },
     {
       "mode": "100644",
@@ -1694,8 +1694,8 @@
     {
       "mode": "100644",
       "path": "Core/Zig/terminal_abi.zig",
-      "sha256": "27cd574d10a9c0dee05ff9425310db80089329a7ff0d3477eec8476d2dcc6a65",
-      "size": 13106
+      "sha256": "5ee81356d00447012b108a5ce4c29e388fc1bd32109301feed31804105d44a6e",
+      "size": 13187
     },
     {
       "mode": "100644",
@@ -1712,8 +1712,8 @@
     {
       "mode": "100644",
       "path": "Core/Zig/terminal_protocols.zig",
-      "sha256": "694763ab0344171369d78195abb9b30cbabec31998ba8d2ad6ff55f9a93d1f76",
-      "size": 33607
+      "sha256": "5b735d7a9b6cafac870fc74c4083a1b89467ab570f790a615adeeff019d269c2",
+      "size": 36219
     },
     {
       "mode": "100644",
@@ -2228,8 +2228,8 @@
     {
       "mode": "100644",
       "path": "Renderer/Sources/CmdyGPUZig/MetalTerminalRenderer.swift",
-      "sha256": "00535c9de3bdefd5684c43d2b25efbcf3664ba0163707189be5965eb791e9c9d",
-      "size": 24476
+      "sha256": "f366a934e1fb042c4b26259acdee4973c75fd4e3e600a3ba67a7e5d25473787f",
+      "size": 24559
     },
     {
       "mode": "100644",
@@ -2270,8 +2270,8 @@
     {
       "mode": "100644",
       "path": "Renderer/Sources/CmdyGPUZig/RendererScheduler.swift",
-      "sha256": "055b77500133b24f594243cf9a346b623de6bb7052da9945180401bba19a3228",
-      "size": 25017
+      "sha256": "f08b9db65bc1f0f12856af8e86c3166e221a928cba8ffd047462cb327dbb354b",
+      "size": 25100
     },
     {
       "mode": "100644",

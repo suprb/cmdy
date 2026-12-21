@@ -966,7 +966,7 @@ export fn cmdy_render_session_post(raw: ?*Session, command: [*c]const c.CmdyRend
     const self = raw orelse return 0;
     if (command == null or command[0].kind > c.CMDY_SESSION_OBSERVE_FRAMES or
         (command[0].kind == c.CMDY_SESSION_OBSERVE_FRAMES and command[0].event > 1) or
-        (command[0].kind == c.CMDY_SESSION_EVENT and command[0].event > c.CMDY_RENDER_DRAWABLE_AVAILABLE) or
+        (command[0].kind == c.CMDY_SESSION_EVENT and command[0].event > c.CMDY_RENDER_ROUTED_SCROLL) or
         (command[0].kind == c.CMDY_SESSION_PRESET and command[0].event > 5) or
         (command[0].kind == c.CMDY_SESSION_INPUT_ACTIVITY and
             (!std.math.isFinite(command[0].value) or command[0].value < 0 or

@@ -1,9 +1,9 @@
 {
   "decision": "approved",
   "kind": "cmdy-tui-zoo-visual-review",
-  "manifestSHA256": "ad51bf339b545787bc86e74e1a1055bb51999a7dab6d1ee2bc8694798546fabe",
-  "notes": "Approved by the project owner ('GO!!') for the 1.0.14 release; the 14-station 1.0.14 contact sheet with SHA-256 01f6778a8481f0516859ff9f32d6940fe8d70b72f5bde06af96f8a8ff34d72e8 was presented in the release conversation.",
-  "reviewedAt": "2026-10-21T19:45:32Z",
-  "reviewer": "Andreas Pihlström",
+  "manifestSHA256": "7ad134156562acc477be3e8f5e4dd41fc7e2c3fece2934727f551c2b635aee19",
+  "notes": "The project owner authorized approval of cmdy 1.0.15 in the release conversation with “you can approve it” after presentation of the 14 captures, qualification results and proposed wording for dc361548. Codex checked the images and recorded the decision on the owner’s behalf. Contact sheet SHA-256 76f12a372c85bb01a90e6f19f65fef96e413738d35ec9835f391eeaab69ff3e4.",
+  "reviewedAt": "2026-12-21T17:43:51Z",
+  "reviewer": "Andreas Pihlström (owner authorization, visual check by Codex)",
   "schemaVersion": 1
 }

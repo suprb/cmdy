@@ -1144,9 +1144,11 @@ final class TerminalPane: DropView, InlinePanelHost, ExtensionSurfaceHost,
             scrollIndicator.alphaValue = 0
             return
         }
-        let total = max(1, surface.engine.bufferLineCount)
+        let grid = (surface as? CmdyTerminalSurface)?.renderSnapshot.grid
+        let total = max(1, grid?.bufferLineCount ?? surface.engine.bufferLineCount)
+        let rows = grid?.rows ?? surface.engine.rows
         scrollIndicator.updateGeometry(position: surface.scrollPosition,
-            proportion: min(1, CGFloat(surface.engine.rows) / CGFloat(total)))
+            proportion: min(1, CGFloat(rows) / CGFloat(total)))
         if reveal || wasHidden { revealScrollIndicator() }
     }
 
@@ -2076,7 +2078,8 @@ final class TerminalPane: DropView, InlinePanelHost, ExtensionSurfaceHost,
             lastDroppedLines = dropped
         }
         updateGhost()
-        updateBlockStyles()
+        // BlockStore.onChange maintains failed rows, including rebases. A
+        // viewport move alone doesn't need to rebuild the entire set.
         blockOverlay.refreshIfNeeded()
     }
 

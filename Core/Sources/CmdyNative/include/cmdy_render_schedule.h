@@ -61,7 +61,8 @@ enum {
     CMDY_RENDER_ANIMATION_FIRED = 12, CMDY_RENDER_COALESCED_FIRED = 13,
     CMDY_RENDER_KEYBOARD_FIRED = 14, CMDY_RENDER_RECOVERY_FIRED = 15,
     CMDY_RENDER_COMMITTED = 16, CMDY_RENDER_COMPLETED = 17,
-    CMDY_RENDER_DRAWABLE_MISSING = 18, CMDY_RENDER_DRAWABLE_AVAILABLE = 19
+    CMDY_RENDER_DRAWABLE_MISSING = 18, CMDY_RENDER_DRAWABLE_AVAILABLE = 19,
+    CMDY_RENDER_ROUTED_SCROLL = 20
 };
 
 size_t cmdy_render_visible_rows(int64_t rows, int64_t buffer_lines, int64_t display_top, int64_t retained_origin, int64_t extra, CmdyRenderVisibleRow *out, size_t capacity);

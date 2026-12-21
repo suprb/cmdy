@@ -427,6 +427,7 @@ extension CmdyTerminal {
             focusReporting: focusReporting,
             mouseMode: mouseMode,
             mouseProtocol: mouseProtocol,
+            pointerShape: TerminalPointerShape(rawValue: nativeInt(36)) ?? .automatic,
             kittyKeyboardFlags: kittyKeyboardFlags,
             kittyPlacements: placements,
             kittyImages: images,

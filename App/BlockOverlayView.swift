@@ -165,12 +165,13 @@ final class BlockOverlayView: NSView {
             return
         }
         guard let term = surface?.engine else { return }
-        let top = displayedTopRow(term)
+        let grid = (surface as? CmdyTerminalSurface)?.renderSnapshot.grid
+        let top = grid?.displayTopRow ?? term.currentTopRow
         // Command separators belong to the shell's normal screen. A full-screen
         // program on the alternate screen (vim, herdr, tmux) owns every row.
-        let alternate = term.isCurrentBufferAlternate
+        let alternate = grid?.isAlternateBuffer ?? term.isCurrentBufferAlternate
         let count = store.blocks.count
-        let rows = term.rows
+        let rows = grid?.rows ?? term.rows
         let cellHeight = surface?.cellSize.height ?? 0
         let contentXOrigin = surface?.contentXOrigin ?? 0
         let visualOffset = surface?.visualScrollOffset ?? 0

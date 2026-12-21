@@ -517,7 +517,8 @@ final class CmdyEditorWindowController: NSWindowController, NSWindowDelegate {
         titleLeading = titleLabel.leadingAnchor.constraint(
             equalTo: root.leadingAnchor,
             constant: NativeToolbarPreset.titleLeading(
-                Preferences.shared.nativeToolbarStyle))
+                Preferences.shared.nativeToolbarStyle,
+                reserveWindowButtons: !Preferences.shared.hideTrafficLights))
         titleTop = titleLabel.topAnchor.constraint(
             equalTo: root.topAnchor,
             constant: NativeToolbarPreset.titleTop(
@@ -588,8 +589,8 @@ final class CmdyEditorWindowController: NSWindowController, NSWindowDelegate {
         NSLayoutConstraint.activate(paneConstraints)
 
         titleBandHeight?.constant = topInset
-        titleLeading?.constant =
-            NativeToolbarPreset.titleLeading(p.nativeToolbarStyle)
+        titleLeading?.constant = NativeToolbarPreset.titleLeading(
+            p.nativeToolbarStyle, reserveWindowButtons: !p.hideTrafficLights)
         titleTop?.constant = NativeToolbarPreset.titleTop(p.nativeToolbarStyle)
         titleTrailing?.constant = -8
         root.needsLayout = true

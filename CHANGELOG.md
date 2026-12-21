@@ -9,6 +9,21 @@ and this project intends to follow
 Public APIs and protocols follow semantic versioning. Breaking changes should
 be called out here with a migration path before a versioned release.
 
+## [1.0.15] - 2026-12-21
+
+### Changed
+
+- Click a labeled web link to open it in your chosen browser. Hover to see
+  its destination, or drag to select the text. In Herdr with mouse capture
+  enabled, use ⌘-click to open a link that Herdr handles.
+- Mouse-aware terminal apps receive clicks, drags and hover events in the
+  cells under the pointer. Links show a pointing hand, and apps can request
+  their own pointer shape with OSC 22.
+- Smooth scrollback follows trackpad movement in pixels and glides between
+  mouse-wheel steps. Turn it off in Keyboard and scrolling for whole lines.
+- Hiding the traffic lights moves the window title and path to the left.
+  Selected toolbar controls have a circular highlight.
+
 ## [1.0.14] - 2026-10-21
 
 ### Added

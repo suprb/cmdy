@@ -437,6 +437,7 @@ final class RendererScheduler {
     func noteKeyboardInteraction(at now: Double = ProcessInfo.processInfo.systemUptime) { event(CMDY_RENDER_KEYBOARD, at: now) }
     func cancelKeyboardInteraction() { event(CMDY_RENDER_CANCEL_KEYBOARD, readFocus: false) }
     func noteScroll(pixels: CGFloat) { event(CMDY_RENDER_SCROLL, value: pixels, readCell: true) }
+    func noteRoutedScroll() { event(CMDY_RENDER_ROUTED_SCROLL, readFocus: false) }
     func setScrollHeld(_ pixels: CGFloat) { event(CMDY_RENDER_SET_HELD, value: pixels, readFocus: false) }
     func updateScrollHeld(_ pixels: CGFloat, activityPixels: CGFloat) {
         event(CMDY_RENDER_UPDATE_HELD, value: pixels, value2: activityPixels)

@@ -31,6 +31,10 @@ public enum MouseProtocolEncoding: Equatable, Sendable {
     case urxvt             // ?1015
 }
 
+/// OSC 22, mirrored by PointerShapes.Shape in terminal_protocols.zig.
+@_spi(CmdyApp) public enum TerminalPointerShape: Int, Sendable {
+    case automatic, arrow, pointer, text, crosshair, grab, grabbing, notAllowed
+}
 
 public struct CoreGridSnapshot: Sendable {
     public let rows: Int
@@ -149,6 +153,22 @@ public struct CoreLineSnapshot: Sendable {
 
     @_spi(CmdyApp) public var nativeCellCount: Int {
         withExtendedLifetime(nativeStorage) { cmdy_zig_line_count(nativeStorage.handle) }
+    }
+
+    /// Pointer tracking needs just the lead cell, not a copy of the entire row.
+    @_spi(CmdyApp) public func pointerCell(at column: Int) -> (linkID: UInt16, underlined: Bool) {
+        guard column >= 0, column < nativeCellCount else { return (0, false) }
+        return withExtendedLifetime(nativeStorage) {
+            var col = column
+            var cell = CmdyZigCell(), extras: UnsafePointer<UInt32>?, count = 0, present: UInt8 = 0
+            while true {
+                checkedNative(cmdy_zig_line_read(nativeStorage.handle, col, &cell, &extras, &count, &present))
+                if cell.width != 0 || col == 0 {
+                    return (cell.link_id, cell.style & CellStyle.underline.rawValue != 0)
+                }
+                col -= 1
+            }
+        }
     }
 }
 
@@ -283,6 +303,7 @@ public struct CoreTerminalSnapshot: Sendable {
     public let focusReporting: Bool
     public let mouseMode: MouseMode
     public let mouseProtocol: MouseProtocolEncoding
+    @_spi(CmdyApp) public let pointerShape: TerminalPointerShape
     public let kittyKeyboardFlags: Int
 
     public let kittyPlacements: [CoreKittyPlacementSnapshot]

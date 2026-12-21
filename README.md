@@ -64,9 +64,22 @@ without becoming overlapping authoring systems. Read [Build cmdy Extensions](EXT
   Mono can't collapse `...` runs and break the cell grid; the grid is centered so
   left/right margins stay equal at any width; rendering pauses for occluded
   windows (no background GPU burn, instant re-focus)
-- **Full-screen TUIs scroll**: the wheel is forwarded as SGR mouse events to apps
-  that ask for it (Claude Code, htop, `vim`), and as arrow keys in the alternate
-  screen (`less`, `man`) — plus classic scrollback in the primary buffer
+- **Full-screen terminal apps** — mouse-aware apps receive clicks, drags,
+  and wheel events, plus hover when requested. Hold Shift and drag to select
+  text locally. The cursor defaults to an arrow when the app captures the
+  mouse. Apps can request a pointing hand or text cursor via OSC 22.
+  Apps on the alternate screen without mouse reporting receive arrow keys
+  for wheel movement.
+- **Terminal links** — click a labeled web link (OSC 8) to open it, hover to
+  see its destination, or drag to select text. Use ⌘-click for printed URLs
+  and file links. In [Herdr](https://herdr.dev/tui/docs/quick-start/) with mouse
+  capture enabled, ⌘-click a link label so Herdr can open its hidden target.
+  When cmdy can't resolve a link locally, it forwards ⌘-click to mouse-tracking
+  apps as Control-click.
+- **Smooth scrollback** — trackpad movement follows the gesture down to the
+  pixel. Consecutive mouse-wheel steps glide between rows. Turn off **Smooth
+  scrollback** under **Keyboard and scrolling** for whole-line movement.
+  Full-screen apps control how far their own content moves per wheel event.
 - **Programmable shaders** — an optional gallery of Metal post-process passes,
   plus one-function user shaders that compile and hot-reload at runtime. Static
   passes repaint only with the terminal; animated passes throttle in the background

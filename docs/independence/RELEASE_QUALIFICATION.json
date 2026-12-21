@@ -65,7 +65,7 @@
       {
         "path": "docs/independence/WORKING_TREE_PROVENANCE_ALLOWLIST.json",
         "purpose": "provenance-allowlist",
-        "sha256": "2a92390329c209a350862564e68b16d5bc8dd38d0978152bbf80030509d725c3"
+        "sha256": "e80d5e7a73b08f3be45c085c63595179d4226a1fcd5560e48fa6f643a0bf17da"
       },
       {
         "path": "scripts/check-working-tree-provenance.py",
@@ -171,12 +171,12 @@
   "kind": "cmdy-release-qualification",
   "publication": {
     "approval": {
-      "approvalReference": "Project owner replied 'merge and go!' on 2026-10-21 to merging and releasing 1.0.14, chose full qualification, and replied 'GO!!' on 2026-10-21 to the 14-station zoo contact sheet of the final source and the release.",
-      "approvedPublicWording": "Engineering qualification passed for the exact cmdy 1.0.14 source and evidence set: Core parity across 17 seeds and 53,992 cases, 40/40 exact renderer pixel parity against the owner-approved reference corpus v2, performance gates in normal and maximized windows, a three-run resource plateau with no zombie processes, and an owner-reviewed 14-station TUI zoo. Project-owner approval; this is not an independent authorship or legal clean-room review.",
+      "approvalReference": "The project owner authorized approval of cmdy 1.0.15 in the release conversation with “you can approve it” after presentation of the 14 captures, qualification results and proposed wording for dc361548. Codex checked the images and recorded the decision on the owner’s behalf.",
+      "approvedPublicWording": "cmdy 1.0.15 passed 53,992 Core cases, 40 exact rendering comparisons, both window performance tests and three resource checks. Project-owner approval; this is not an independent authorship or legal clean-room review.",
       "decision": "approved",
-      "engineeringDigestSha256": "d7b76cd5d8f66ba82a5c2dde7d5c791478b0e4d47e407aa05fd9df1be0bbc541",
-      "evidenceDigestSha256": "1c6383750e1c651fefe41e1ad31ef367988f15406225d4f446bc510ceed4addb",
-      "reviewedAtUTC": "2026-10-21T19:45:32Z",
+      "engineeringDigestSha256": "e994e491095c5e1717e4403cc74b85894bf1ae8eae7cc58f73e5ee532ad1da5e",
+      "evidenceDigestSha256": "b96b89c74b4c65764406bce9b8aabd1c760b99e966a5bc3bab2bc6b7b6402a25",
+      "reviewedAtUTC": "2026-12-21T17:43:51Z",
       "reviewerAffiliation": "cmdy project owner",
       "reviewerIndependentFromImplementation": false,
       "reviewerKind": "human",
@@ -186,16 +186,16 @@
       "core": {
         "record": {
           "path": "docs/independence/qualification/core-17-seed.json",
-          "sha256": "c498b593416e922a72a0cd29988e563a6742ff9b9f6efdc8cbaede9d4d96ee22"
+          "sha256": "c4bd134e08e04fcc55b7d1ce763009f009326d96b47a28389cd4a9e11d5030e2"
         },
-        "sourceManifestSha256": "a304efbccf6da163e6724c6e005125d1eac1e2e7b74c984ae8f60831cec64c6e"
+        "sourceManifestSha256": "b859598d7d8929c4132a93c589225b1c3ec0fe3c420f80fefca3fb1167da5eb5"
       },
       "operational": {
         "record": {
           "path": "docs/independence/qualification/operational-review.json",
-          "sha256": "ea4952361b6bb088aaec2cbb71cd594f739fcb1dc6ce4a26b85c69e711ca8433"
+          "sha256": "ea16f0945ac237b567cc8cb5a4f18f5e883d65791944d898e2cb19da0b43e25e"
         },
-        "sourceManifestSha256": "a304efbccf6da163e6724c6e005125d1eac1e2e7b74c984ae8f60831cec64c6e"
+        "sourceManifestSha256": "b859598d7d8929c4132a93c589225b1c3ec0fe3c420f80fefca3fb1167da5eb5"
       },
       "renderer": {
         "checkerSha256": "af729dfd1e17143879fda24a35b5312d735b9e10907b65c9f85d7bb0428c7b49",
@@ -205,22 +205,22 @@
         },
         "environment": {
           "path": "docs/independence/qualification/renderer-environment.json",
-          "sha256": "16eaeee72c775196d0e0a54db61d87d19f217bbc19f9f51bd296b022c5c43f12"
+          "sha256": "fa664162593a517a6d95c73f037c7bed704dbf4147289281c05415bdc79239df"
         },
-        "sourceManifestSha256": "a304efbccf6da163e6724c6e005125d1eac1e2e7b74c984ae8f60831cec64c6e"
+        "sourceManifestSha256": "b859598d7d8929c4132a93c589225b1c3ec0fe3c420f80fefca3fb1167da5eb5"
       }
     },
     "source": {
       "activeSourceManifest": {
         "path": "docs/independence/qualification/active-terminal-sources.json",
-        "sha256": "a304efbccf6da163e6724c6e005125d1eac1e2e7b74c984ae8f60831cec64c6e"
+        "sha256": "b859598d7d8929c4132a93c589225b1c3ec0fe3c420f80fefca3fb1167da5eb5"
       },
       "provenanceReport": {
         "path": "docs/independence/qualification/working-tree-provenance.json",
-        "sha256": "28d35f1f59401062a8c0418f3510ccd5382f8c75509f33a66607cb44db56da5a"
+        "sha256": "6d6d6a3851505e60a534c832530ea613e42bb030d8c0a21ae91bfa3f9aa57a40"
       },
-      "sourceCommit": "3e3352ae06ca8ecd9fad682e3218c1f43315e964",
-      "sourceTree": "59930c434843094a48f585b06a51f17958fc20b3"
+      "sourceCommit": "dc361548c517cd7ed36102c12a94b9427aa86cb1",
+      "sourceTree": "d890960e12692976b964fdfd4ba55885539c466d"
     },
     "state": "approved"
   },

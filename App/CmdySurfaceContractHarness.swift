@@ -11,6 +11,11 @@ import CmdyGPU
 enum CmdySurfaceContractHarness {
     static func run(_ check: (Bool, String) -> Void) {
         CmdySnapshotRevisionHarness.run(check)
+        for style in ["compact", "unified"] {
+            check(NativeToolbarPreset.titleLeading(style, reserveWindowButtons: false) == 8
+                  && NativeToolbarPreset.titleLeading(style, reserveWindowButtons: true) == (style == "compact" ? 80 : 88),
+                  "window: \(style) titles reclaim hidden button space")
+        }
 
         func drain(_ seconds: TimeInterval = 0.025) {
             RunLoop.main.run(until: Date().addingTimeInterval(seconds))
@@ -414,6 +419,113 @@ enum CmdySurfaceContractHarness {
         check(links.selectedText().isEmpty,
               "independent seam: clearing search also clears selection")
 
+        // Herdr advertises the OSC 8 target only with mouse capture off.
+        // With capture on the outer terminal sees styled text at the same cell.
+        let pane = CmdyTerminalSurface(frame: NSRect(x: 0, y: 0, width: 600, height: 160))
+        let destination = "https://example.org/hidden0"
+        let label = "\u{1b}[3;27H\u{1b}[0;4;39;49m"
+        func labelMouse(_ type: NSEvent.EventType, col: Int = 28, clicks: Int = 1,
+                        modifiers: NSEvent.ModifierFlags = []) -> NSEvent {
+            let point = NSPoint(x: pane.contentXOrigin + (CGFloat(col) - 0.5) * pane.cellSize.width,
+                                y: pane.bounds.maxY - 2.5 * pane.cellSize.height)
+            return NSEvent.mouseEvent(with: type, location: point, modifierFlags: modifiers,
+                                      timestamp: 0, windowNumber: 0, context: nil,
+                                      eventNumber: 0, clickCount: clicks, pressure: 1)!
+        }
+        var opened: [String] = []
+        pane.onOpenLink = { opened.append($0.absoluteString) }
+        pane.feed(text: "\u{1b}[?1049h" + label + "\u{1b}]8;id=pi;\(destination)\u{1b}\\"
+            + "界TRA GUIDE\u{1b}]8;;\u{1b}\\\u{1b}[0m")
+        drain()
+        pane.mouseMoved(with: labelMouse(.mouseMoved))
+        check(pane.toolTip == destination && NSCursor.current == .pointingHand,
+              "links: hover shows a hand and the URL on a wide continuation cell")
+        pane.mouseDown(with: labelMouse(.leftMouseDown))
+        check(opened.isEmpty, "links: a plain press waits for release")
+        pane.mouseDragged(with: labelMouse(.leftMouseDragged))
+        pane.mouseUp(with: labelMouse(.leftMouseUp))
+        check(opened == [destination], "links: one click opens an OSC 8 web label exactly once")
+        pane.mouseDown(with: labelMouse(.leftMouseDown, col: 29))
+        pane.mouseDragged(with: labelMouse(.leftMouseDragged, col: 31))
+        pane.mouseUp(with: labelMouse(.leftMouseUp, col: 31))
+        check(opened.count == 1 && pane.selectedText() == "TRA",
+              "links: dragging from a label selects without opening")
+        pane.mouseDown(with: labelMouse(.leftMouseDown))
+        pane.feed(text: label + "\u{1b}]8;;https://example.org/replaced\u{7}other\u{1b}]8;;\u{7}")
+        drain()
+        pane.mouseUp(with: labelMouse(.leftMouseUp))
+        check(opened.count == 1, "links: redrawing a different target under a press cancels activation")
+        pane.feed(text: label + "\u{1b}]8;;file:///tmp/document\u{7}files\u{1b}]8;;\u{7}")
+        drain()
+        pane.mouseDown(with: labelMouse(.leftMouseDown))
+        pane.mouseUp(with: labelMouse(.leftMouseUp))
+        check(opened.count == 1, "links: a plain click cannot launch a file handler")
+
+        pane.feed(text: "\u{1b}[?1003h\u{1b}[?1006h" + label + "ASTRA GUIDE0\u{1b}[0m")
+        drain()
+        mouseBytes.removeAll()
+        pane.onSendToProcess = { mouseBytes.append(contentsOf: $0) }
+        pane.mouseMoved(with: labelMouse(.mouseMoved))
+        pane.mouseMoved(with: labelMouse(.mouseMoved))
+        check(NSCursor.current == .pointingHand && pane.toolTip == nil,
+              "TUI: a private underlined link gets a hand without inventing a URL")
+        pane.mouseDown(with: labelMouse(.leftMouseDown))
+        drain()
+        check(String(decoding: mouseBytes, as: UTF8.self) == "\u{1b}[<35;28;3M\u{1b}[<0;28;3M",
+              "TUI: hover is sent once per cell and press reaches controls before release")
+        mouseBytes.removeAll()
+        pane.mouseDragged(with: labelMouse(.leftMouseDragged, col: 30))
+        pane.mouseDragged(with: labelMouse(.leftMouseDragged, col: 30))
+        pane.mouseUp(with: labelMouse(.leftMouseUp, col: 30))
+        pane.mouseDown(with: labelMouse(.leftMouseDown, col: 30, clicks: 2))
+        pane.mouseUp(with: labelMouse(.leftMouseUp, col: 30, clicks: 2))
+        drain()
+        check(String(decoding: mouseBytes, as: UTF8.self) ==
+              "\u{1b}[<32;30;3M\u{1b}[<0;30;3m\u{1b}[<0;30;3M\u{1b}[<0;30;3m",
+              "TUI: live drag, release and a second click reach the correct cell")
+        mouseBytes.removeAll()
+        pane.mouseDown(with: labelMouse(.leftMouseDown, col: 27, modifiers: .shift))
+        pane.mouseDragged(with: labelMouse(.leftMouseDragged, col: 31, modifiers: .shift))
+        pane.mouseUp(with: labelMouse(.leftMouseUp, col: 31, modifiers: .shift))
+        drain()
+        check(mouseBytes.isEmpty && pane.selectedText() == "ASTRA",
+              "TUI: Shift-drag still selects native text without sending mouse events")
+        pane.mouseDown(with: labelMouse(.leftMouseDown, modifiers: .command))
+        // Releasing Command before the mouse button must not lose the gesture.
+        pane.mouseUp(with: labelMouse(.leftMouseUp))
+        drain()
+        check(String(decoding: mouseBytes, as: UTF8.self) == "\u{1b}[<16;28;3M\u{1b}[<16;28;3m"
+                && opened.count == 1, "links: Command-click sends Herdr a single Control-click on a private label")
+        mouseBytes.removeAll()
+        pane.feed(text: label + "\u{1b}]8;;\(destination)\u{7}local\u{1b}]8;;\u{7}")
+        drain()
+        pane.mouseDown(with: labelMouse(.leftMouseDown, modifiers: .command))
+        pane.mouseUp(with: labelMouse(.leftMouseUp))
+        drain()
+        check(mouseBytes.isEmpty && opened == [destination, destination],
+              "links: a local target wins without also reporting the click to the application")
+
+        func hoverButton() -> NSCursor {
+            pane.mouseMoved(with: labelMouse(.mouseMoved, col: 12))
+            return NSCursor.current
+        }
+        check(hoverButton() == .arrow, "TUI: mouse controls have an arrow by default")
+        drain()
+        mouseBytes.removeAll()
+        pane.feed(text: "\u{1b}]22;pointer\u{7}\u{1b}]22;>text\u{7}\u{1b}]22;?__current__,pointer,unknown\u{7}")
+        drain()
+        check(hoverButton() == .iBeam && String(decoding: mouseBytes, as: UTF8.self) == "\u{1b}]22;text,1,0\u{1b}\\",
+              "TUI: the app can query supported pointer shapes and override its cursor")
+        pane.feed(text: "\u{1b}]22;<\u{1b}\\")
+        drain()
+        check(hoverButton() == .pointingHand, "TUI: popping a pointer override restores the requested hand")
+        pane.feed(text: "\u{1b}[?1003l\u{1b}[?1049l")
+        drain()
+        check(hoverButton() == .iBeam, "TUI: leaving the alternate screen restores the shell cursor")
+        pane.feed(text: "\u{1b}]22;pointer\u{7}\u{1b}c")
+        drain()
+        check(hoverButton() == .iBeam, "TUI: terminal reset clears cursor requests")
+
         let firstHost = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 100))
         let secondHost = NSView(frame: firstHost.bounds)
         let firstWindow = NSWindow(
@@ -457,6 +569,7 @@ enum CmdySurfaceContractHarness {
         input.terminate()
         selection.terminate()
         links.terminate()
+        pane.terminate()
         moving.terminate()
     }
 }

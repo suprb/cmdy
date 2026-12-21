@@ -20,6 +20,7 @@ extension CoreTerminalSnapshot {
             focusReporting: focusReporting,
             mouseMode: mouseMode,
             mouseProtocol: mouseProtocol,
+            pointerShape: pointerShape,
             kittyKeyboardFlags: kittyKeyboardFlags,
             kittyPlacements: kittyPlacements,
             kittyImages: kittyImages,

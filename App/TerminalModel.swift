@@ -489,11 +489,15 @@ final class TerminalModel: @unchecked Sendable {
 
     func sendMouseEvent(button: Int, pressed: Bool, motion: Bool,
                         modifiers: CmdyTerminal.MouseModifiers,
-                        col: Int, row: Int) {
+                        col: Int, row: Int, repeatCount: Int = 1) {
         sync {
             historyMaintenance.noteActivity()
-            _ = terminal.sendMouseEvent(button: button, pressed: pressed, motion: motion,
+            // Keep one wheel sample together on the model queue, including
+            // large trackpad deltas that encode several mouse reports.
+            for _ in 0..<repeatCount {
+                terminal.sendMouseEvent(button: button, pressed: pressed, motion: motion,
                                         modifiers: modifiers, col: col, row: row)
+            }
         }
     }
 

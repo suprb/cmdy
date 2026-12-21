@@ -698,6 +698,7 @@ pub fn fullReset(t: anytype) !void {
     t.reverse_wraparound = saved_reverse;
     t.mouse_mode = .off;
     t.mouse_protocol = .x10;
+    t.protocol_state.pointers = .{ .{}, .{} };
     t.bracketed_paste = false;
     t.line_feed_mode = false;
     t.focus_reporting = false;

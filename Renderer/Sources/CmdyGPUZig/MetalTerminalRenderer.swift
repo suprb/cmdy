@@ -373,6 +373,7 @@ public final class MetalTerminalRenderer: NSObject, MTKViewDelegate {
     public func noteScroll(pixels: CGFloat) { invalidateCursor(); scheduler.noteScroll(pixels: pixels) }
     public func setScrollHeld(_ pixels: CGFloat) { invalidateCursor(); scheduler.setScrollHeld(pixels) }
     public func updateScrollHeld(_ pixels: CGFloat, activityPixels: CGFloat) { invalidateCursor(); scheduler.updateScrollHeld(pixels, activityPixels: activityPixels) }
+    @_spi(CmdyApp) public func noteRoutedScroll() { scheduler.noteRoutedScroll() }
     public func noteSelectionInteraction() { sourceDidChange(); scheduler.noteSelectionInteraction() }
     public func cancelScrollAnimation() { scheduler.cancelScrollAnimation() }
     public func noteActivity() { invalidateCursor(); scheduler.noteActivity() }

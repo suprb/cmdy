@@ -1,15 +1,15 @@
 {
   "candidate": {
     "kind": "build",
-    "moduleSha256": "3c143c9e892c64bba1b3125e919bfb72435f78f3d38c0beb17e168cc4d223ecb",
+    "moduleSha256": "53f8210d5970bc540a599af5b4f10da7e0195f927faf3d4897ecb4c3b3f95f3a",
     "native": {
-      "archiveSha256": "7a37a8058cd5004341e950da5394b476153a91c3c3ba2658806b4588513f1fc2",
-      "bridgeObjectSetSha256": "9ad041da3471203b814288ec2bfbe277993a00ebcf84f971d829fecb0a586c57",
+      "archiveSha256": "261259b6fcc291be04e3500bcda36ed3d2f6c499da4975bca4b58effbaf3bad0",
+      "bridgeObjectSetSha256": "9c431a97945cfc692a3394f3b81e57437cb14ec087e84077845fcd947d7b00b8",
       "optimize": "ReleaseFast",
-      "receiptSha256": "fc2351cf3d724841912482017bf0a8f547a9b830b3a3d656cb4e71ac3061e2c1",
-      "sourceKey": "0b3f744aadde2347f9e3cdba50aec357cd0644f2e807a06a3076e2a3c66c152b"
+      "receiptSha256": "3d0fc4027dd36ede5d501f9b2fb8522e2d5cf89c1b790ae0438e96eb80909548",
+      "sourceKey": "1b815ced7f48c1f59053462be268c58947116deca9c4e6f57ab531ed875edd72"
     },
-    "objectSetSha256": "aa672983a1dbac5897dce7be0ac731f9d996cc3dc10809115e6c08cf35eb7082",
+    "objectSetSha256": "ef773d1a626a1a32233aba550db4d1f26ecede8a73ad7eb1b4cef7288c3ba5de",
     "releaseBuild": "Renderer/.build/arm64-apple-macosx/release"
   },
   "fixtureSourceSha256": "aad4c214230f0106246bb54c58479dfa492cfc3f03093934511ab6d84a81cc8f",

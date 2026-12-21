@@ -1,6 +1,6 @@
-2026-10-21 15:41:00.910 cmdy[87396:99526290] cmdy: plugin API listening on 127.0.0.1:4665
-cmdy perf gate — pid 87396, port 4665
-power policy — lowPower=0 thermalState=0
+2026-12-21 11:30:22.379 cmdy[66882:94970517] cmdy: plugin API listening on 127.0.0.1:4664
+cmdy perf gate — pid 66882, port 4664
+power policy — lowPower=1 thermalState=0
   ✓ idle frames / 6s (settled)              0  (budget <= 2)
   ✓ frames for 200-line burst               3  (budget <= 120)
   ✓ rows rebuilt for 200-line scroll       26  (budget <= 500)
@@ -13,12 +13,12 @@ power policy — lowPower=0 thermalState=0
   ✓ rows rebuilt for 20 one-line scroll-ups      0  (budget <= 60)
   ✓ rows rebuilt for 20 one-line scroll-downs      0  (budget <= 60)
   ✓ idle frames / 5s (re-settled)           0  (budget <= 2)
-  ✓ 3MB dump wall-time (ms)               300  (budget <= 6000)
+  ✓ 3MB dump wall-time (ms)               305  (budget <= 6000)
   ✓ static-shader idle / 6s                 0  (budget <= 2)
-  ✓ plasma focused frames / 5s (min)      603  (budget >= 360)
-  ✓ plasma focused frames / 5s (max)      603  (budget <= 720)
+  ✓ plasma focused frames / 5s (min)      302  (budget >= 180)
+  ✓ plasma focused frames / 5s (max)      302  (budget <= 360)
   ✓ two-pane concurrent drain markers       2  (budget >= 2)
-  ✓ two-pane concurrent 2MB (ms)          133  (budget <= 6000)
+  ✓ two-pane concurrent 2MB (ms)          152  (budget <= 6000)
 
 passed 18 · failed 0
-Tests/perf-gate.sh: line 19: 87396 Terminated: 15          CMDY_DEFAULTS_DOMAIN="$DEFAULTS_DOMAIN" CMDY_CONFIG_DIR="$GATE" ZDOTDIR="$GATE/zsh" "$BIN"
+Tests/perf-gate.sh: line 19: 66882 Terminated: 15          CMDY_DEFAULTS_DOMAIN="$DEFAULTS_DOMAIN" CMDY_CONFIG_DIR="$GATE" ZDOTDIR="$GATE/zsh" "$BIN"
