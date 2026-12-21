@@ -1,8 +1,8 @@
 {
   "appBinary": {
     "name": "cmdy",
-    "sha256": "344d3b9df3a902bde07b7c46807ae3105048c8164bf22693e43a20ecedbb4217",
-    "size": 14936712
+    "sha256": "7c845a03002b37348a601dcc036e61b884eacf3c8e968882a4e0fdfcda57d21b",
+    "size": 14996616
   },
   "captureCount": 14,
   "captures": [
@@ -17,32 +17,32 @@
     {
       "file": "01-vim-open.png",
       "height": 1080,
-      "sha256": "136ac71e0e650890cabe698bc33b78d69540a554ebebdd5f61baa229ddb38842",
-      "size": 186134,
+      "sha256": "9443a19e0d40055337df67961a37a2d44426b6c2dee401f2b9eb7310176d8093",
+      "size": 189039,
       "stationID": "01-vim-open",
       "width": 1720
     },
     {
       "file": "02-vim-scrolled.png",
       "height": 1080,
-      "sha256": "3b801198170c706f877a5c583435907ed20ea82367049b20a7699e5ba02e1a41",
-      "size": 159330,
+      "sha256": "591cee31e30a7197cede0ea8e63e41cc23397d8cf7af68590e923282355aa2ea",
+      "size": 162218,
       "stationID": "02-vim-scrolled",
       "width": 1720
     },
     {
       "file": "03-vim-split.png",
       "height": 1080,
-      "sha256": "ab44d4e6134114bb0d12172f4e7775fab6ca9d3ee7937003d4772006b6d5f4a0",
-      "size": 165339,
+      "sha256": "6e7e2d36f1ee3bd53ead3f07a80507250f090208092df9ad3726d3a9504a6e27",
+      "size": 171783,
       "stationID": "03-vim-split",
       "width": 1720
     },
     {
       "file": "04-man.png",
       "height": 1080,
-      "sha256": "4778cce3d5fb289bdedd3a953231debb511312eb32da571177b82955c4ae6439",
-      "size": 184455,
+      "sha256": "4eb0a8f8a923f629dc030f713cfa0cb323696f3e392e175581b5953ad2546618",
+      "size": 193865,
       "stationID": "04-man",
       "width": 1720
     },
@@ -65,56 +65,56 @@
     {
       "file": "07-htop.png",
       "height": 1080,
-      "sha256": "9f8ece78dba375d54719f25c158203bdaf29f77395cd721421e8b3c8307fcc6e",
-      "size": 374435,
+      "sha256": "50b121c1d33210ab4661184e9f9a6f9da1633d1dd63cb751be2cadb1126d677a",
+      "size": 327618,
       "stationID": "07-htop",
       "width": 1720
     },
     {
       "file": "08-tmux.png",
       "height": 1080,
-      "sha256": "3efc983f762799cbde0a56fe47b482b2068656086fc15cd73d858fc58be85451",
-      "size": 73673,
+      "sha256": "4c4dd2f2c6f769f070a350b58aa7bdd0e1a0d39624e66b5ef85aa040ce92f373",
+      "size": 65755,
       "stationID": "08-tmux",
       "width": 1720
     },
     {
       "file": "09-tmux-echo.png",
       "height": 1080,
-      "sha256": "3c542ee9636d65881513c986d597bcbfb9f3e571c89ab597c9bad6db0ab7a033",
-      "size": 90322,
+      "sha256": "8a271c7f25735549b71b115e1295c524eec4bde00c326d38f0efdc832ec15afd",
+      "size": 76887,
       "stationID": "09-tmux-echo",
       "width": 1720
     },
     {
       "file": "10-tmux-split.png",
       "height": 1080,
-      "sha256": "6aa2d473c000febfa2e992bb7a57539adcd520785b34af739b7e849a85304f1a",
-      "size": 94822,
+      "sha256": "70ea2d667d23e55df250b50de45d57d1ff3def796f8e174c409148c2de421c15",
+      "size": 82502,
       "stationID": "10-tmux-split",
       "width": 1720
     },
     {
       "file": "11-cat-10mb.png",
       "height": 1080,
-      "sha256": "313e57606ba686c24fc8109fcb21c61018e603575ec724e2e7d511f5750d1693",
-      "size": 491828,
+      "sha256": "311a262b3ed92ffc401aa4aa4888c734c0d52ba55554242d0b5bbeaae1f6e0e2",
+      "size": 491697,
       "stationID": "11-cat-10mb",
       "width": 1720
     },
     {
       "file": "12-claude-code.png",
       "height": 1080,
-      "sha256": "2c9b8e91e823b3cc4407f94e03b0b39be688785ebc53eb45c4c02ea7ff3a014a",
-      "size": 112491,
+      "sha256": "a383ce4037cd454eaef23e44c0cfcf4bebb6f6d0f2af1fbe65323c44268c5864",
+      "size": 164386,
       "stationID": "12-claude-code",
       "width": 1720
     },
     {
       "file": "99-shell-after.png",
       "height": 1080,
-      "sha256": "3ff5c7396163ac58ebad3b339bdca1a93c1418b81eb2a0e975ba2c5d3bad0126",
-      "size": 480222,
+      "sha256": "4fc3046ce2be81c9bfcf18ccdada4662ea02022107541bf797c8b10c091cabe6",
+      "size": 75326,
       "stationID": "99-shell-after",
       "width": 1720
     }

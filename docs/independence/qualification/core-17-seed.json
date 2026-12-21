@@ -1,12 +1,12 @@
 {
   "actionsPerCase": 180,
-  "candidateLibrarySha256": "f416cfdbee596e71e01d02fc117486956049b951f38ddb0d6a1120b654a5a8b5",
+  "candidateLibrarySha256": "d1d2006663737bad5e6650017918735b4587e49e464413c18823c89edff9b5ec",
   "checkerSha256": "f8a21b6d9912ffd4805a36266754d1de8a99f8b833785303bcfe7697a582caf3",
   "exceptions": [],
   "failedCases": 0,
   "kind": "cmdy-core-parity-matrix",
   "randomCasesPerSeed": 2000,
-  "referenceLibrarySha256": "45dc1c42ad4fb764a1feba12cfb75d3e8a72864efa5d910ec5299a0aece1920c",
+  "referenceLibrarySha256": "cdbca8db162b4d3a1185da1c495f25bc732aedfba1e6e1a14a21cccddc4b92cb",
   "schemaVersion": 1,
   "seedResults": [
     {
@@ -112,6 +112,6 @@
       "snapshotSha256": "be0a5673253dc700104148e223a0d574af1f911ef4abfd0de286ea17676bd7d2"
     }
   ],
-  "sourceManifestSha256": "a304efbccf6da163e6724c6e005125d1eac1e2e7b74c984ae8f60831cec64c6e",
+  "sourceManifestSha256": "b859598d7d8929c4132a93c589225b1c3ec0fe3c420f80fefca3fb1167da5eb5",
   "totalCases": 53992
 }

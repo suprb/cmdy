@@ -5,7 +5,7 @@
       "exceptions": [],
       "log": {
         "path": "docs/independence/qualification/performance-normal.log",
-        "sha256": "0416c2f829c783ef26253e2951a6f74ed8de4cfd8c228fa5077cc418a6d7db4c"
+        "sha256": "f10404bd8f2a1bff52005ee7cca13970af72b80317f63c4fd0028840f01dbb1e"
       },
       "mode": "normal",
       "passed": true,
@@ -15,7 +15,7 @@
       "exceptions": [],
       "log": {
         "path": "docs/independence/qualification/performance-maximized.log",
-        "sha256": "744867351c007a607e629ea0f5785e316e60cf0c18680343bfed5fbbb40139a5"
+        "sha256": "ea499290675dfb6a4ea71807df0bbf7b7522bf6ee728510bf206dcdd5a0169a3"
       },
       "mode": "maximized",
       "passed": true,
@@ -26,7 +26,7 @@
     "exceptions": [],
     "log": {
       "path": "docs/independence/qualification/resource-plateau.log",
-      "sha256": "08bed5152d1c071d7d4d73a38c8c1cbd302f25198c60afcc42fd857d9e537c03"
+      "sha256": "e504786ecc5f7c0e285cf9b7a06028c4b29fcddb2b41768b4c485d5ee02dae61"
     },
     "monotonicGrowth": false,
     "passed": true,
@@ -36,24 +36,24 @@
   },
   "review": {
     "decision": "approved",
-    "reference": "cmdy 1.0.14 owner approval ('GO!!'); contact-sheet-sha256:01f6778a8481f0516859ff9f32d6940fe8d70b72f5bde06af96f8a8ff34d72e8",
-    "reviewedAtUTC": "2026-10-21T19:45:32Z",
+    "reference": "The project owner authorized approval of cmdy 1.0.15 in the release conversation with “you can approve it” after presentation of the 14 captures, qualification results and proposed wording for dc361548. Codex checked the images and recorded the decision on the owner’s behalf. Contact sheet SHA-256 76f12a372c85bb01a90e6f19f65fef96e413738d35ec9835f391eeaab69ff3e4.",
+    "reviewedAtUTC": "2026-12-21T17:43:51Z",
     "reviewerName": "Andreas Pihlström"
   },
   "schemaVersion": 1,
-  "sourceManifestSha256": "a304efbccf6da163e6724c6e005125d1eac1e2e7b74c984ae8f60831cec64c6e",
+  "sourceManifestSha256": "b859598d7d8929c4132a93c589225b1c3ec0fe3c420f80fefca3fb1167da5eb5",
   "zoo": {
     "captureCount": 14,
     "captureManifest": {
       "path": "docs/independence/qualification/zoo-capture-manifest.json",
-      "sha256": "ad51bf339b545787bc86e74e1a1055bb51999a7dab6d1ee2bc8694798546fabe"
+      "sha256": "7ad134156562acc477be3e8f5e4dd41fc7e2c3fece2934727f551c2b635aee19"
     },
     "exceptions": [],
     "passed": true,
     "scriptSha256": "4a9f9d67c46556f38eeb0df5689315b89da35a957b1bab0adaf574301bf75d2b",
     "visualReview": {
       "path": "docs/independence/qualification/zoo-visual-review.json",
-      "sha256": "73682d6d25d642ebd4c85e4c6b1ded78e603a831c77550c6b4bff5ea5aa1aa6e"
+      "sha256": "25bc4958df43635c211777ce857e0989cbbc4a510ef413964162be3bf2f77d5c"
     }
   }
 }
