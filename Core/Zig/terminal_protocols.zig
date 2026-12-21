@@ -11,10 +11,69 @@ const printing = @import("printing.zig");
 const motion = @import("line_motion.zig");
 const Allocator = std.mem.Allocator;
 
+/// OSC 22. Keep each screen's cursor requests separate, including while
+/// suspending and resuming a full-screen program. Only return known names.
+pub const PointerShapes = struct {
+    // Values match TerminalPointerShape in the published snapshot.
+    const Shape = enum(u8) { default = 1, pointer, text, crosshair, grab, grabbing, @"not-allowed" };
+    stack: [16]Shape = undefined,
+    len: usize = 0,
+
+    pub fn current(self: *const PointerShapes) u8 {
+        return if (self.len == 0) 0 else @intFromEnum(self.stack[self.len - 1]);
+    }
+
+    fn query(self: *const PointerShapes, name: []const u8) []const u8 {
+        if (std.mem.eql(u8, name, "__current__")) return if (self.len == 0) "0" else @tagName(self.stack[self.len - 1]);
+        if (std.mem.eql(u8, name, "__default__")) return "text";
+        if (std.mem.eql(u8, name, "__grabbed__")) return "default";
+        return if (std.meta.stringToEnum(Shape, name) != null) "1" else "0";
+    }
+
+    fn apply(self: *PointerShapes, t: anytype, payload: []const u8) !void {
+        const op = if (payload.len == 0) 0 else payload[0];
+        if (op == '<') {
+            self.len -|= 1;
+            return;
+        }
+        if (op == '?') {
+            var response: [1024]u8 = undefined;
+            var writer = std.Io.Writer.fixed(&response);
+            writer.writeAll("\x1b]22;") catch return;
+            var names = std.mem.splitScalar(u8, payload[1..], ',');
+            while (names.next()) |name| {
+                writer.writeAll(self.query(name)) catch return;
+                if (names.index != null) writer.writeByte(',') catch return;
+            }
+            writer.writeAll("\x1b\\") catch return;
+            try t.sendResponse(writer.buffered());
+            return;
+        }
+        const values = if (op == '>' or op == '=') payload[1..] else payload;
+        if (values.len == 0) {
+            if (op != '>') self.len = 0;
+            return;
+        }
+        var names = std.mem.splitScalar(u8, values, ',');
+        while (names.next()) |name| {
+            const shape = std.meta.stringToEnum(Shape, name) orelse continue;
+            if (op != '>') self.len -|= 1;
+            if (self.len == self.stack.len) {
+                std.mem.copyForwards(Shape, self.stack[0 .. self.len - 1], self.stack[1..]);
+                self.len -= 1;
+            }
+            self.stack[self.len] = shape;
+            self.len += 1;
+            if (op != '>') break;
+        }
+    }
+};
+
 pub const State = struct {
     allocator: Allocator,
     kitty: graphics.KittyEngine,
     links: osc_mod.LinkTable,
+    pointers: [2]PointerShapes = .{ .{}, .{} },
     sixel: ?*sixel_mod.SixelDecoder = null,
     dcs_kind: enum { none, sixel, decrqss, other } = .none,
     decrqss: std.ArrayList(u8) = .empty,
@@ -308,6 +367,7 @@ pub fn osc(t: anytype, code: isize, payload: []const u8) anyerror!void {
         return;
     }
     t.emit(.{ .kind = .osc, .argument = code, .bytes = owned.ptr, .length = owned.len });
+    if (code == 22) return t.protocol_state.pointers[@intFromBool(t.is_alternate)].apply(t, owned);
     switch (action) {
         .title => |bytes| {
             const text = try osc_mod.normalizeUTF8(t.allocator, bytes);

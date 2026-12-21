@@ -301,12 +301,15 @@ final class GlyphAtlasPagingTests: XCTestCase {
         let decayed = SmoothScrollMotion.decayedGlide(12, elapsed: 0.001)
         XCTAssertGreaterThan(decayed, 0.5)
         XCTAssertLessThan(decayed, 12)
-        XCTAssertEqual(SmoothScrollMotion.decayedGlide(12, elapsed: 1 / 60), 0)
+        let frame = SmoothScrollMotion.decayedGlide(12, elapsed: 1 / 60)
+        XCTAssertGreaterThan(frame, 0.5)
+        XCTAssertLessThan(frame, decayed)
+        XCTAssertEqual(SmoothScrollMotion.decayedGlide(12, elapsed: 0.1), 0)
         XCTAssertEqual(SmoothScrollMotion.decayedGlide(0.5, elapsed: 0.05), 0)
         XCTAssertEqual(SmoothScrollMotion.accumulatedGlide(
-            current: 18, impulse: 20, cellHeight: 16), 20)
+            current: 18, impulse: 60, cellHeight: 16), 40)
         XCTAssertEqual(SmoothScrollMotion.accumulatedGlide(
-            current: -18, impulse: -20, cellHeight: 16), -20)
+            current: -18, impulse: -60, cellHeight: 16), -40)
         XCTAssertFalse(SmoothScrollMotion.shouldSelfAnimate(glide: 0.49))
         XCTAssertTrue(SmoothScrollMotion.shouldSelfAnimate(glide: 0.5))
         XCTAssertEqual(SmoothScrollMotion.fringeRows(

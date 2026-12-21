@@ -17,8 +17,9 @@ enum NativeToolbarPreset {
         value == "compact" ? 13 : 19
     }
 
-    static func titleLeading(_ value: String) -> CGFloat {
-        value == "compact" ? 80 : 88
+    static func titleLeading(_ value: String, reserveWindowButtons: Bool) -> CGFloat {
+        guard reserveWindowButtons else { return 8 }
+        return value == "compact" ? 80 : 88
     }
 }
 
@@ -403,13 +404,14 @@ final class WorkspaceHairlineView: NSView {
 /// background-window dragging explicitly. Without this, the icons can look and
 /// hit-test like buttons while the window still consumes their mouse gesture.
 private final class CompactToolbarButton: NSButton {
-    /// Matches the native reference control at Retina scale: a 56 px tile,
-    /// 26 px symbol, soft continuous corners, and neutral light-mode ink.
+    /// A 56 px circle around the 26 px symbol at Retina scale.
     static let side: CGFloat = 28
-    static let cornerRadius: CGFloat = 10
+    static let cornerRadius = side / 2
     static let restingOpacity: CGFloat = 0.495
     static let hoverOpacity: CGFloat = 0.8
-    static let activeFillOpacity: CGFloat = 0.051
+    // White over #181818 yields the reference #2A2A2A. Keep the fill
+    // translucent so the terminal's theme shows through.
+    static let activeFillOpacity: CGFloat = 18.0 / (255.0 - 24.0)
     static let referenceDarkInk = NSColor(
         srgbRed: 26.0 / 255.0,
         green: 28.0 / 255.0,
@@ -533,7 +535,7 @@ private final class CompactToolbarButton: NSButton {
             alphaValue = isPointerInside && !isToggledOn
                 ? Self.hoverOpacity : 1
         } else {
-            contentTintColor = baseTintColor
+            contentTintColor = isToggledOn ? .white : baseTintColor
             alphaValue = opacity
         }
         // Record the semantic interaction strength even when light mode uses
@@ -552,13 +554,9 @@ private final class CompactToolbarButton: NSButton {
     private func applyToggleAppearance() {
         guard let layer else { return }
         if isToggledOn {
-            // Use the exact #F3F3F4 behind #1A1C1F in light mode. Dark
-            // terminal themes derive a translucent tile from their light ink
-            // so the control stays adaptive without adding a pale rectangle.
             layer.backgroundColor = (usesLightReferencePalette
                 ? Self.referenceActiveFill
-                : baseTintColor.withAlphaComponent(
-                    Self.activeFillOpacity)).cgColor
+                : NSColor.white.withAlphaComponent(Self.activeFillOpacity)).cgColor
             layer.borderColor = NSColor.clear.cgColor
             layer.borderWidth = 0
         } else {
@@ -579,11 +577,7 @@ private final class CompactToolbarButton: NSButton {
 
     private func updateSelectionMask() {
         selectionMaskLayer.frame = bounds
-        selectionMaskLayer.path = CGPath(
-            roundedRect: visualTileRect,
-            cornerWidth: Self.cornerRadius,
-            cornerHeight: Self.cornerRadius,
-            transform: nil)
+        selectionMaskLayer.path = CGPath(ellipseIn: visualTileRect, transform: nil)
     }
 }
 
@@ -914,10 +908,8 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate,
 
         // AppKit owns native titlebar geometry. Window Inset still moves the
         // terminal content, but must not push native chrome around.
-        let titleOffset = workspaceNavigatorVisible
-            ? 8
-            : NativeToolbarPreset.titleLeading(p.nativeToolbarStyle)
-        titleLeading?.constant = titleOffset
+        titleLeading?.constant = NativeToolbarPreset.titleLeading(
+            p.nativeToolbarStyle, reserveWindowButtons: !workspaceNavigatorVisible && !p.hideTrafficLights)
         titleTop?.constant = NativeToolbarPreset.titleTop(p.nativeToolbarStyle)
         // These controls are anchored to the native content item, so they
         // naturally stop before a resized Inspector or an external dock.
@@ -2413,7 +2405,7 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate,
             && inactiveInkMatches
             && activeButtons.allSatisfy {
                 $0.layer?.borderWidth == 0
-                    && $0.layer?.mask != nil
+                    && ($0.layer?.mask as? CAShapeLayer)?.path == CGPath(ellipseIn: $0.visualTileRect, transform: nil)
                     && $0.visualTileRect.width == CompactToolbarButton.side
                     && $0.visualTileRect.height == CompactToolbarButton.side
                     && $0.alphaValue == 1
@@ -2992,7 +2984,8 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate,
         titleLeading = titleLabel.leadingAnchor.constraint(
             equalTo: paneHost.leadingAnchor,
             constant: NativeToolbarPreset.titleLeading(
-                Preferences.shared.nativeToolbarStyle))
+                Preferences.shared.nativeToolbarStyle,
+                reserveWindowButtons: !workspaceNavigatorVisible && !Preferences.shared.hideTrafficLights))
         titleTop = titleLabel.topAnchor.constraint(
             equalTo: container.topAnchor,
             constant: NativeToolbarPreset.titleTop(

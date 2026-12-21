@@ -133,6 +133,7 @@ pub export fn cmdy_zig_terminal_get_int(handle: ?*Handle, field: u32) isize {
         33 => @intFromBool(t.print_state.noWrapParkedAfterPrint),
         34 => @intFromBool(t.print_state.pendingCursorUpMoved),
         35 => @intCast(t.protocol_state.links.entries.items.len),
+        36 => t.protocol_state.pointers[@intFromBool(t.is_alternate)].current(),
         else => 0,
     };
 }

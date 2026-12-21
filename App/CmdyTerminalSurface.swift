@@ -35,7 +35,7 @@ final class CmdyTerminalSurface: NSView,
         var col: Int
     }
 
-    private struct GridPoint {
+    private struct GridPoint: Equatable {
         let row: Int
         let col: Int
         let absoluteRow: Int
@@ -222,6 +222,7 @@ final class CmdyTerminalSurface: NSView,
     var smoothScroll = true {
         didSet {
             guard oldValue != smoothScroll else { return }
+            routedWheelAccumulator = 0
             metalRenderer?.smoothScrollEnabled = smoothScroll
             if !smoothScroll { resetScrollOffset() }
             queueDisplay()
@@ -260,13 +261,14 @@ final class CmdyTerminalSurface: NSView,
     private var selectionActive: SelectionPoint?
     private var gestureOrigin: GridPoint?
     private var gestureUsesNativeSelection = false
-    private var gestureReportsMouse = false
+    private enum MouseDelivery { case deferredClick, live }
+    private var gestureMouseDelivery: MouseDelivery?
+    private var lastMouseReport: GridPoint?
+    private var printedLinks: (row: Int, columns: [Int: URL])?
+    private var gestureModifiers: CmdyTerminal.MouseModifiers = []
+    private var gestureLink: URL?
     private var gestureDragged = false
     private var gestureClickCount = 0
-    /// Drag-tracking apps (1002/1003) got the press at mouse-down and see
-    /// the whole drag; this is the last cell reported to them.
-    private var gestureReportedCell: GridPoint?
-    private var lastHoverReportCell: GridPoint?
     private var scrollAccumulator: CGFloat = 0
     private var routedWheelAccumulator: CGFloat = 0
     private var searchTerm = ""
@@ -349,7 +351,10 @@ final class CmdyTerminalSurface: NSView,
     }
 
     override var acceptsFirstResponder: Bool { true }
-    override var mouseDownCanMoveWindow: Bool { true }
+    override var mouseDownCanMoveWindow: Bool { renderSnapshot.mouseMode == .off }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        renderSnapshot.mouseMode != .off || super.acceptsFirstMouse(for: event)
+    }
     var view: NSView { self }
     var engine: TerminalEngine { terminal }
 
@@ -1088,17 +1093,26 @@ final class CmdyTerminalSurface: NSView,
         window?.makeFirstResponder(self)
         onTerminalMouseDown?()
         if event.modifierFlags.contains(.command), let url = linkURL(at: local) {
-            if let onOpenLink { onOpenLink(url) }
-            else { NSWorkspace.shared.open(url) }
+            openLink(url)
             return
         }
 
         gestureOrigin = point
         gestureClickCount = event.clickCount
-        let forceSelection = terminal.mouseMode == .off
+        if event.clickCount == 1, let url = clickableWebLink(at: point, modifiers: event.modifierFlags) {
+            // A drag beginning on a label must still select text. Commit only
+            // if the same destination is under the pointer on release.
+            gestureLink = url
+            return
+        }
+        let mode = terminal.mouseMode
+        let tracksMouse = mode != .off
+        let liveMouse = mode == .buttonEvent || mode == .anyEvent
+            || (tracksMouse && terminal.isAlternateBuffer)
+        let forceSelection = !tracksMouse
             || event.modifierFlags.contains(.shift)
             || event.modifierFlags.contains(.option)
-            || event.clickCount > 1
+            || (!liveMouse && event.clickCount > 1)
         if forceSelection {
             gestureUsesNativeSelection = true
             if event.clickCount >= 3 { selectRow(point.absoluteRow) }
@@ -1108,22 +1122,21 @@ final class CmdyTerminalSurface: NSView,
                 setSelection(anchor: anchor, active: anchor, notify: false)
             }
         } else {
-            gestureReportsMouse = true
-            if tracksMouseDrag {
-                // Drag-tracking apps (tmux, herdr) draw their own selection,
-                // so they get the press now and every cell of the drag.
+            gestureMouseDelivery = liveMouse ? .live : .deferredClick
+            gestureModifiers = mouseModifiers(event.modifierFlags)
+            // Mouse-capturing TUIs such as Herdr can keep OSC 8 targets
+            // private. Their link gesture is Control-click. Xterm mouse
+            // protocols have no Command bit, so translate only this click.
+            if event.modifierFlags.contains(.command) { gestureModifiers.insert(.control) }
+            if liveMouse {
+                // Full-screen controls react to the press itself. Waiting for
+                // release drops press-and-hold, double-clicks and splitter drags.
                 if selectionAnchor != nil { clearSelection(notify: true) }
                 terminal.sendMouseEvent(button: 0, pressed: true, motion: false,
-                                        modifiers: mouseModifiers(event.modifierFlags),
-                                        col: point.col, row: point.row)
-                gestureReportedCell = point
+                                        modifiers: gestureModifiers, col: point.col, row: point.row)
+                lastMouseReport = point
             }
         }
-    }
-
-    /// 1002 (button-event) and 1003 (any-event) tracking report drags.
-    private var tracksMouseDrag: Bool {
-        terminal.mouseMode == .buttonEvent || terminal.mouseMode == .anyEvent
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -1131,22 +1144,18 @@ final class CmdyTerminalSurface: NSView,
               let point = gridPoint(
                 at: convert(event.locationInWindow, from: nil), clamp: true)
         else { return }
-        // Trackpad clicks wobble by a pixel or two; staying in the pressed
-        // cell is still a click, not the start of a selection.
-        if !gestureDragged,
-           point.absoluteRow == origin.absoluteRow, point.col == origin.col { return }
-        if let reported = gestureReportedCell {
-            gestureDragged = true
-            guard point.row != reported.row || point.col != reported.col else { return }
+        if gestureMouseDelivery == .live {
+            guard lastMouseReport != point else { return }
+            lastMouseReport = point
             terminal.sendMouseEvent(button: 0, pressed: true, motion: true,
-                                    modifiers: mouseModifiers(event.modifierFlags),
-                                    col: point.col, row: point.row)
-            gestureReportedCell = point
+                                    modifiers: gestureModifiers, col: point.col, row: point.row)
             return
         }
-        let beganTrackedDrag = gestureReportsMouse
-        if gestureReportsMouse {
-            gestureReportsMouse = false
+        if !gestureDragged, origin == point { return }
+        let beganTrackedDrag = gestureMouseDelivery == .deferredClick || gestureLink != nil
+        if beganTrackedDrag {
+            gestureLink = nil
+            gestureMouseDelivery = nil
             gestureUsesNativeSelection = true
             gestureDragged = true
         }
@@ -1163,21 +1172,24 @@ final class CmdyTerminalSurface: NSView,
     override func mouseUp(with event: NSEvent) {
         defer { clearGesture() }
         guard let origin = gestureOrigin else { return }
-        let final = gridPoint(
-            at: convert(event.locationInWindow, from: nil), clamp: true) ?? origin
-        if gestureReportedCell != nil {
+        let local = convert(event.locationInWindow, from: nil)
+        if let url = gestureLink {
+            guard let release = gridPoint(at: local, clamp: false),
+                  release.absoluteRow == origin.absoluteRow, release.col == origin.col,
+                  clickableWebLink(at: release, modifiers: event.modifierFlags) == url else { return }
+            openLink(url)
+            return
+        }
+        let final = gridPoint(at: local, clamp: true) ?? origin
+        if let delivery = gestureMouseDelivery {
+            if delivery == .deferredClick {
+                if selectionAnchor != nil { clearSelection(notify: true) }
+                terminal.sendMouseEvent(button: 0, pressed: true, motion: false,
+                                        modifiers: gestureModifiers,
+                                        col: origin.col, row: origin.row)
+            }
             terminal.sendMouseEvent(button: 0, pressed: false, motion: false,
-                                    modifiers: mouseModifiers(event.modifierFlags),
-                                    col: final.col, row: final.row)
-        } else if gestureReportsMouse && !gestureDragged {
-            // A plain click dismisses a selection even when the app tracks the mouse.
-            if selectionAnchor != nil { clearSelection(notify: true) }
-            let modifiers = mouseModifiers(event.modifierFlags)
-            terminal.sendMouseEvent(button: 0, pressed: true, motion: false,
-                                    modifiers: modifiers,
-                                    col: origin.col, row: origin.row)
-            terminal.sendMouseEvent(button: 0, pressed: false, motion: false,
-                                    modifiers: modifiers,
+                                    modifiers: gestureModifiers,
                                     col: final.col, row: final.row)
         } else if gestureUsesNativeSelection,
                   gestureClickCount == 1, !gestureDragged {
@@ -1212,26 +1224,41 @@ final class CmdyTerminalSurface: NSView,
             at: convert(event.locationInWindow, from: nil), clamp: true) else { return }
         let speed = max(0.2, Preferences.shared.scrollSpeed)
         let delta = event.scrollingDeltaY * speed
-        guard delta != 0 else { return }
+        if event.phase.contains(.began) { routedWheelAccumulator = 0 }
+        guard delta.isFinite, delta != 0 else { return }
 
         if terminal.mouseMode != .off {
             let steps = routedWheelSteps(delta: delta, precise: event.hasPreciseScrollingDeltas)
             guard steps != 0 else { return }
+            metalRenderer?.noteRoutedScroll()
             let button = steps > 0 ? 64 : 65
             let modifiers = mouseModifiers(event.modifierFlags)
-            for _ in 0..<min(31, abs(steps)) {
-                terminal.sendMouseEvent(button: button, pressed: true, motion: false,
-                                        modifiers: modifiers, col: point.col, row: point.row)
-            }
+            terminal.sendMouseEvent(button: button, pressed: true, motion: false,
+                                    modifiers: modifiers, col: point.col, row: point.row,
+                                    repeatCount: abs(steps))
             return
         }
         if terminal.isAlternateBuffer {
             let steps = routedWheelSteps(delta: delta, precise: event.hasPreciseScrollingDeltas)
             guard steps != 0 else { return }
+            metalRenderer?.noteRoutedScroll()
             let sequence = steps > 0 ? "\u{1b}[A" : "\u{1b}[B"
             emitUserInput(Array(String(repeating: sequence,
                                        count: min(31, abs(steps))).utf8))
             return
+        }
+
+        let pixelScroll = event.hasPreciseScrollingDeltas && smoothScroll
+        // Disabling smooth scroll changes how rows are presented, not the
+        // unit of a trackpad event. Accumulate pixels until a full line moves.
+        let steps = pixelScroll ? 0 : routedWheelSteps(delta: delta, precise: event.hasPreciseScrollingDeltas)
+        if !pixelScroll && steps == 0 { return }
+        if pixelScroll && scrollAccumulator == 0 {
+            // Momentum against an edge shouldn't keep invalidating the last
+            // frame (or cancel the final frame already on its way).
+            let grid = renderSnapshot.grid
+            if (delta > 0 && grid.displayTopRow == 0)
+                || (delta < 0 && grid.displayTopRow == grid.liveTopRow) { return }
         }
 
         // Fence the previous worker-owned viewport before changing motion.
@@ -1246,8 +1273,7 @@ final class CmdyTerminalSurface: NSView,
             scrollAccumulator = 0
             visualScrollOffset = 0
             metalRenderer?.setScrollHeld(0)
-            let lines = min(31, max(1, Int(abs(delta).rounded())))
-            let update = terminal.scrollViewport(lines: delta > 0 ? -lines : lines)
+            let update = terminal.scrollViewport(lines: -steps)
             if update.after != update.before {
                 let glidePoints = Self.discreteScrollGlidePixels(
                     before: update.before, after: update.after,
@@ -1276,24 +1302,27 @@ final class CmdyTerminalSurface: NSView,
         trackingAreaReference = area
     }
 
+    override func mouseEntered(with event: NSEvent) {
+        mouseMoved(with: event)
+    }
+
     override func mouseMoved(with event: NSEvent) {
         let local = convert(event.locationInWindow, from: nil)
         updatePointerCursor(at: local, modifiers: event.modifierFlags)
-        // 1003 any-event tracking also wants plain hover, as button 3.
-        guard terminal.mouseMode == .anyEvent,
-              let point = gridPoint(at: local, clamp: false) else {
-            lastHoverReportCell = nil
-            return
-        }
-        guard point.row != lastHoverReportCell?.row
-                || point.col != lastHoverReportCell?.col else { return }
-        lastHoverReportCell = point
+        // DECSET 1003 requests hover. SGR encodes motion with no buttons
+        // as button 3 plus the motion bit and the uppercase M terminator.
+        guard renderSnapshot.mouseMode == .anyEvent, gestureOrigin == nil,
+              let point = gridPoint(at: local, clamp: false), point != lastMouseReport else { return }
+        lastMouseReport = point
         terminal.sendMouseEvent(button: 3, pressed: true, motion: true,
-                                modifiers: mouseModifiers(event.modifierFlags),
-                                col: point.col, row: point.row)
+                                modifiers: mouseModifiers(event.modifierFlags), col: point.col, row: point.row)
     }
 
-    override func mouseExited(with event: NSEvent) { NSCursor.arrow.set() }
+    override func mouseExited(with event: NSEvent) {
+        lastMouseReport = nil
+        toolTip = nil
+        NSCursor.arrow.set()
+    }
 
     override func flagsChanged(with event: NSEvent) {
         updatePointerCursor(
@@ -1309,7 +1338,7 @@ final class CmdyTerminalSurface: NSView,
             x: contentXOrigin,
             y: bounds.maxY - topContentInset - gridHeight,
             width: gridWidth, height: gridHeight).intersection(bounds)
-        if !rect.isEmpty { addCursorRect(rect, cursor: .iBeam) }
+        if !rect.isEmpty { addCursorRect(rect, cursor: contentCursor) }
         if topContentInset > 0 {
             addCursorRect(NSRect(x: bounds.minX,
                                  y: bounds.maxY - topContentInset,
@@ -1328,50 +1357,73 @@ final class CmdyTerminalSurface: NSView,
         forceRedraw()
     }
 
+    private func openLink(_ url: URL) {
+        if let onOpenLink { onOpenLink(url) }
+        else { NSWorkspace.shared.open(url) }
+    }
+
+    private func explicitLink(at grid: GridPoint) -> URL? {
+        guard let line = renderSnapshot.line(absolute: grid.absoluteRow) else { return nil }
+        return explicitLink(id: line.pointerCell(at: grid.col).linkID)
+    }
+
+    private func explicitLink(id: UInt16) -> URL? {
+        guard id != 0, let value = terminal.linkURI(id: id) else { return nil }
+        return URL(string: value)
+    }
+
+    /// Only explicit web links get plain clicks. Printed URLs, files and
+    /// custom handlers retain the deliberate Command-click gesture.
+    private func clickableWebLink(at grid: GridPoint, modifiers: NSEvent.ModifierFlags) -> URL? {
+        guard modifiers.intersection([.command, .control, .option, .shift]).isEmpty,
+              let url = explicitLink(at: grid),
+              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              url.host?.isEmpty == false else { return nil }
+        return url
+    }
+
     func linkURL(at point: NSPoint) -> URL? {
-        guard let grid = gridPoint(at: point, clamp: false),
-              let line = renderSnapshot.line(absolute: grid.absoluteRow),
-              grid.col < line.cells.count else { return nil }
-        var sourceColumn = grid.col
-        while sourceColumn > 0, line.cells[sourceColumn].width == 0 {
-            sourceColumn -= 1
-        }
-        let cell = line.cells[sourceColumn]
-        if cell.linkId != 0, let value = terminal.linkURI(id: cell.linkId),
-           let url = URL(string: value) { return url }
+        guard let grid = gridPoint(at: point, clamp: false) else { return nil }
+        return explicitLink(at: grid) ?? printedLink(at: grid)
+    }
+
+    private static let printedURLPattern = try! NSRegularExpression(
+        pattern: #"(?i)(?:https?://|file://|mailto:|www\.|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?|\[::1\](?::\d+)?)[^\s<>\"']*"#)
+
+    // Pointer motion often visits many cells of the same immutable row.
+    // Detect its printed links once and account for wide cells and graphemes.
+    private func printedLink(at grid: GridPoint) -> URL? {
+        if let printedLinks, printedLinks.row == grid.absoluteRow { return printedLinks.columns[grid.col] }
+        guard let line = renderSnapshot.line(absolute: grid.absoluteRow) else { return nil }
 
         var rowText = ""
-        var cellRanges: [Int: NSRange] = [:]
-        for (column, candidate) in line.cells.enumerated() where candidate.width != 0 {
+        var columns: [Range<Int>] = []
+        for (column, candidate) in line.cells.enumerated() where candidate.width > 0 {
             let text = snapshotCellText(candidate)
-            let start = rowText.utf16.count
             rowText += text
-            let range = NSRange(location: start, length: text.utf16.count)
-            cellRanges[column] = range
-            if candidate.width > 1 {
-                for continuation in 1..<Int(candidate.width) {
-                    cellRanges[column + continuation] = range
-                }
-            }
+            let cells = column..<(column + Int(candidate.width))
+            columns.append(contentsOf: repeatElement(cells, count: text.utf16.count))
         }
-        guard let target = cellRanges[grid.col] else { return nil }
-        let pattern = #"(?i)(?:https?://|file://|mailto:|www\.|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?|\[::1\](?::\d+)?)[^\s<>\"']*"#
-        guard let expression = try? NSRegularExpression(pattern: pattern) else { return nil }
-        let full = NSRange(location: 0, length: rowText.utf16.count)
-        for match in expression.matches(in: rowText, range: full)
-            where NSIntersectionRange(match.range, target).length > 0 {
+        var links: [Int: URL] = [:]
+        let full = NSRange(location: 0, length: columns.count)
+        for match in Self.printedURLPattern.matches(in: rowText, range: full) {
             guard let swiftRange = Range(match.range, in: rowText) else { continue }
-            var token = String(rowText[swiftRange])
-            token = trimURLPunctuation(token)
+            var token = trimURLPunctuation(String(rowText[swiftRange]))
+            let end = match.range.location + token.utf16.count
+            guard end > match.range.location else { continue }
             if token.lowercased().hasPrefix("www.") { token = "https://" + token }
             else if token.lowercased().hasPrefix("localhost")
                         || token.lowercased().hasPrefix("127.0.0.1")
                         || token.lowercased().hasPrefix("[::1]") {
                 token = "http://" + token
             }
-            return URL(string: token)
+            guard let url = URL(string: token) else { continue }
+            for column in columns[match.range.location].lowerBound..<columns[end - 1].upperBound {
+                links[column] = url
+            }
         }
-        return nil
+        printedLinks = (grid.absoluteRow, links)
+        return links[grid.col]
     }
 
     func startProcess(executable: String, args: [String], environment: [String]?,
@@ -1541,7 +1593,25 @@ final class CmdyTerminalSurface: NSView,
         // Model publication can request renderer activity without queueDisplay.
         frameContentGeneration &+= 1
         let widthChanged = snapshot.grid.cols != renderSnapshot.grid.cols
+        let pointerChanged = snapshot.pointerShape != renderSnapshot.pointerShape
+            || snapshot.mouseMode != renderSnapshot.mouseMode
+        if snapshot.grid.isAlternateBuffer != renderSnapshot.grid.isAlternateBuffer
+            || snapshot.mouseMode != renderSnapshot.mouseMode {
+            routedWheelAccumulator = 0
+            lastMouseReport = nil
+            resetScrollOffset()
+        }
         renderSnapshot = snapshot
+        printedLinks = nil
+        if toolTip != nil { toolTip = nil }
+        if pointerChanged, let window {
+            window.invalidateCursorRects(for: self)
+            // A TUI may reply to our mouse report while the pointer is still.
+            let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+            if window.isKeyWindow, bounds.contains(point), gestureOrigin == nil {
+                updatePointerCursor(at: point, modifiers: NSEvent.modifierFlags)
+            }
+        }
         pendingDirtyRows = union(pendingDirtyRows, snapshot.dirtyRows)
         if notifyRenderer { metalRenderer?.sourceDidChange() }
         if widthChanged {
@@ -1559,7 +1629,8 @@ final class CmdyTerminalSurface: NSView,
                update.after == renderSnapshot.grid.liveTopRow { resetScrollOffset() }
             return
         }
-        installSnapshot(snapshot)
+        // queueDisplay publishes the new viewport after damage is installed.
+        installSnapshot(snapshot, notifyRenderer: false)
         if let damage = update.damage {
             pendingDirtyRows = union(pendingDirtyRows, damage.rows)
             if damage.invalidatesAllRows { metalRenderer?.invalidateRowCache() }
@@ -1590,31 +1661,19 @@ final class CmdyTerminalSurface: NSView,
     }
 
     private func applyPreciseLocalScroll(_ delta: CGFloat) {
-        let current = renderSnapshot.grid.displayTopRow
-        let live = renderSnapshot.grid.liveTopRow
-        if (delta > 0 && current <= 0) || (delta < 0 && current >= live) {
-            resetScrollOffset()
-            return
-        }
         scrollAccumulator += delta
-        let wholeRows = Int(scrollAccumulator / cellDimension.height)
-        if wholeRows != 0 {
-            let update = terminal.scrollViewport(lines: -wholeRows)
-            let movedRows = update.before - update.after
-            if movedRows != 0 { installViewportUpdate(update) }
-            // At either boundary the model may clamp a multi-row request.
-            // Consuming the full requested distance in that case reverses the
-            // remainder and produces the visible edge jiggle.
-            guard movedRows == wholeRows else {
-                resetScrollOffset()
-                return
-            }
-            scrollAccumulator -= CGFloat(wholeRows) * cellDimension.height
-        }
-        let now = renderSnapshot.grid.displayTopRow
-        if (delta > 0 && now <= 0) || (delta < 0 && now >= renderSnapshot.grid.liveTopRow) {
-            resetScrollOffset()
-            return
+        let height = cellDimension.height
+        let wholeRows = Int(scrollAccumulator / height)
+        let update = wholeRows == 0 ? nil : terminal.scrollViewport(lines: -wholeRows)
+        if let update { scrollAccumulator -= CGFloat(update.before - update.after) * height }
+
+        // Near an edge the integer viewport may already be at the limit
+        // while pixels still have room to travel back. Clamp the *net*
+        // remainder instead of snapping on the first reversed delta.
+        let grid = update?.snapshot?.grid ?? renderSnapshot.grid
+        if (scrollAccumulator > 0 && grid.displayTopRow == 0)
+            || (scrollAccumulator < 0 && grid.displayTopRow == grid.liveTopRow) {
+            scrollAccumulator = 0
         }
         if let metalRenderer {
             let scale = backingScaleFactor()
@@ -1629,7 +1688,15 @@ final class CmdyTerminalSurface: NSView,
                 visualScrollOffset = snapped
                 onVisualScrollChanged?()
             }
-            queueDisplay()
+            if update == nil { queueDisplay() }
+        }
+        // Publish the row change only after its matching pixel offset is
+        // queued, so a capture can't combine new rows with the old motion.
+        if let update {
+            // Row observers position overlays immediately. Give them the
+            // matching sub-row translation in the same AppKit transaction.
+            visualScrollOffset = snapToPixel(scrollAccumulator)
+            installViewportUpdate(update)
         }
     }
 
@@ -1815,10 +1882,12 @@ final class CmdyTerminalSurface: NSView,
         let y = min(storedTopInset + max(0, gridHeight.nextDown),
                     max(storedTopInset, yDown))
         let col = min(grid.cols - 1, max(0, Int((x - x0) / cellDimension.width)))
-        let row = min(grid.rows - 1,
-                      max(0, Int((y - storedTopInset) / cellDimension.height)))
-        return GridPoint(row: row, col: col,
-                         absoluteRow: grid.displayTopRow + row)
+        // The partially visible row above/below the integer viewport is
+        // selectable too. Mouse reports still use bounded screen coordinates.
+        let displayed = Int(floor((y - storedTopInset - visualScrollOffset) / cellDimension.height))
+        let absolute = min(grid.bufferLineCount - 1, max(0, grid.displayTopRow + displayed))
+        return GridPoint(row: min(grid.rows - 1, max(0, displayed)), col: col,
+                         absoluteRow: absolute)
     }
 
     private func mouseModifiers(
@@ -1831,27 +1900,54 @@ final class CmdyTerminalSurface: NSView,
         return result
     }
 
+    private var contentCursor: NSCursor {
+        switch renderSnapshot.pointerShape {
+        case .automatic: return renderSnapshot.mouseMode == .off ? .iBeam : .arrow
+        case .arrow: return .arrow
+        case .pointer: return .pointingHand
+        case .text: return .iBeam
+        case .crosshair: return .crosshair
+        case .grab: return .openHand
+        case .grabbing: return .closedHand
+        case .notAllowed: return .operationNotAllowed
+        }
+    }
+
     private func updatePointerCursor(
         at point: NSPoint, modifiers: NSEvent.ModifierFlags
     ) {
-        guard gridPoint(at: point, clamp: false) != nil else {
+        guard let grid = gridPoint(at: point, clamp: false) else {
+            toolTip = nil
             NSCursor.arrow.set()
             return
         }
-        if modifiers.contains(.command), linkURL(at: point) != nil {
-            NSCursor.pointingHand.set()
-        } else {
+        if !modifiers.intersection([.shift, .option]).isEmpty {
+            toolTip = nil
             NSCursor.iBeam.set()
+            return
         }
+        let cell = renderSnapshot.line(absolute: grid.absoluteRow)?.pointerCell(at: grid.col)
+        let explicit = explicitLink(id: cell?.linkID ?? 0)
+        let url = explicit ?? printedLink(at: grid)
+        let tip = url.map { explicit == nil ? "⌘-click \($0.absoluteString)" : $0.absoluteString }
+        if toolTip != tip { toolTip = tip }
+        // Herdr draws underlined labels but withholds their URLs. The
+        // underline is only a cursor hint, never permission to open a URL.
+        let label = renderSnapshot.pointerShape == .automatic && renderSnapshot.mouseMode != .off
+            && cell?.underlined == true
+        let cursor: NSCursor = url != nil || label ? .pointingHand : contentCursor
+        cursor.set()
     }
 
     private func clearGesture() {
         gestureOrigin = nil
         gestureUsesNativeSelection = false
-        gestureReportsMouse = false
+        gestureMouseDelivery = nil
+        lastMouseReport = nil
+        gestureModifiers = []
+        gestureLink = nil
         gestureDragged = false
         gestureClickCount = 0
-        gestureReportedCell = nil
     }
 
     private func removeWindowObservers() {

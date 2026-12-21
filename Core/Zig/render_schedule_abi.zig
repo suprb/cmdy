@@ -198,6 +198,7 @@ export fn cmdy_render_schedule_event(state: *s.State, event: u32, env: s.Environ
         17 => state.completeFrame(env, &actions),
         18 => state.drawableMissing(&actions),
         19 => state.drawableAvailable(&actions),
+        20 => state.noteRoutedScroll(env),
         else => {},
     }
     return actions;

@@ -3,7 +3,7 @@ import Foundation
 import ProductIdentity
 import CmdyKit
 
-/// Opens Command-clicked terminal links in the Browser sidecar attached to
+/// Opens terminal links in the Browser sidecar attached to
 /// the originating Cmdy window. If Browser is unavailable, or the
 /// open-links-in-browser setting is off, use the normal macOS URL handler.
 enum TerminalLinkOpener {

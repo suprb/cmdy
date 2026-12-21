@@ -947,7 +947,7 @@
       "id": "retained-cmdyterminalsurface-from-termitecoresurface",
       "active": "App/CmdyTerminalSurface.swift",
       "historical": "App/TermiteCoreSurface.swift",
-      "sha256": "29d9396169632c5a4f336dac870056f42c65fb49d35a67cc3fadb613d2bc45c4",
+      "sha256": "bbd720ad6f584ada05db06b595c55a1eb9db63fb757a1c602aee88d9a20d7637",
       "classification": "cmdy-original-retained-source",
       "rationale": "Hash-pinned Cmdy source carried forward from the retired Cmdy implementation; comparison with the initial Vendor import has no unresolved substantive Vendor match."
     },
@@ -955,7 +955,7 @@
       "id": "retained-cmdyterminal-from-termiteterminal",
       "active": "Core/Sources/CmdyCoreZig/CmdyTerminal.swift",
       "historical": "Core/Sources/TermiteCore/TermiteTerminal.swift",
-      "sha256": "d59d9cab5e67edaa5fba82ab47b95e341078e0ab7b6e6127543e114868538394",
+      "sha256": "c7d0ae1262a7a89a1760f28c35d0200d9fd1d7f7eca4b918c29c08fc63775cd2",
       "classification": "cmdy-original-retained-source",
       "rationale": "Hash-pinned Cmdy source carried forward from the retired Cmdy implementation; comparison with the initial Vendor import has no unresolved substantive Vendor match."
     },
@@ -1003,15 +1003,7 @@
       "id": "retained-snapshotvalues-from-termiteterminal",
       "active": "Core/Sources/CmdyCoreZig/SnapshotValues.swift",
       "historical": "Core/Sources/TermiteCore/TermiteTerminal.swift",
-      "sha256": "bc5159844d240499323a7489dc2f08139c732a78feff71325e9437d7a2d57fee",
-      "classification": "cmdy-original-retained-source",
-      "rationale": "Hash-pinned Cmdy source carried forward from the retired Cmdy implementation; comparison with the initial Vendor import has no unresolved substantive Vendor match."
-    },
-    {
-      "id": "retained-snapshotvalues-from-rendertypes",
-      "active": "Core/Sources/CmdyCoreZig/SnapshotValues.swift",
-      "historical": "Renderer/Sources/TermiteGPU/RenderTypes.swift",
-      "sha256": "bc5159844d240499323a7489dc2f08139c732a78feff71325e9437d7a2d57fee",
+      "sha256": "ddfe231d8812dc3256f93d6ca25cfe479b51b028c801d62e819d172d24970398",
       "classification": "cmdy-original-retained-source",
       "rationale": "Hash-pinned Cmdy source carried forward from the retired Cmdy implementation; comparison with the initial Vendor import has no unresolved substantive Vendor match."
     },

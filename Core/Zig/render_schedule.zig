@@ -317,11 +317,19 @@ pub const State = struct {
         self.requestDraw(responds, env, actions);
         self.updateAnimation(env, actions);
     }
+    /// The TUI will redraw its own rows. Give that output the interactive
+    /// frame budget without drawing the old screen or translating its chrome.
+    pub fn noteRoutedScroll(self: *State, env: Environment) void {
+        self.direct_until = env.now + 0.15;
+    }
     pub fn noteScroll(self: *State, pixels: f64, env: Environment, actions: *Actions) void {
         if (!std.math.isFinite(pixels)) return;
         self.direct_until = env.now + 0.15;
         const previous_wheel = self.envelope.last_event_time;
         self.envelope.noteScroll(pixels, env.now);
+        // A burst can arrive faster than draws. Account for time already
+        // spent moving before adding the next impulse, even between frames.
+        self.advanceGlide(env.now);
         // Ease wheel steps that continue a scroll, where an instant jump
         // would read as stutter. An isolated notch lands on its target in
         // its first frame, like Ghostty; an eased first frame would only
@@ -330,7 +338,7 @@ pub const State = struct {
             (previous_wheel > 0 and env.now - previous_wheel < wheel_stream_seconds);
         if (self.config.smooth_scroll and continues) {
             self.scroll_glide = geometry.accumulatedGlide(self.scroll_glide, pixels, env.cell_height_pixels);
-            self.scroll_last_time = env.now;
+            self.scroll_last_time = if (self.scroll_glide == 0) 0 else env.now;
         }
         self.requestDraw(false, env, actions);
         self.updateAnimation(env, actions);
@@ -348,6 +356,10 @@ pub const State = struct {
         self.requestDraw(false, env, actions);
     }
     pub fn updateHeld(self: *State, pixels: f64, activity: f64, env: Environment, actions: *Actions) void {
+        // The trackpad supplies its own momentum, including samples on exact
+        // row boundaries. Never add a leftover mouse-wheel animation to it.
+        self.scroll_glide = 0;
+        self.scroll_last_time = 0;
         self.scroll_held = if (self.config.smooth_scroll and std.math.isFinite(pixels)) pixels else 0;
         if (std.math.isFinite(activity)) { self.direct_until = env.now + 0.15; self.envelope.noteScroll(activity, env.now); }
         self.requestDraw(false, env, actions);
@@ -366,11 +378,14 @@ pub const State = struct {
         self.scroll_held = 0; self.scroll_glide = 0; self.scroll_last_time = 0;
         return had_motion;
     }
-    pub fn updateMotion(self: *State, now: f64) void {
+    fn advanceGlide(self: *State, now: f64) void {
         if (self.config.smooth_scroll and self.scroll_held == 0 and self.scroll_glide != 0) {
             if (self.scroll_last_time != 0) self.scroll_glide = geometry.decayedGlide(self.scroll_glide, now - self.scroll_last_time);
             self.scroll_last_time = if (self.scroll_glide == 0) 0 else now;
         }
+    }
+    pub fn updateMotion(self: *State, now: f64) void {
+        self.advanceGlide(now);
         self.envelope.update(now);
     }
     pub fn effectiveScroll(self: *const State, source_offset: f64) f64 { return if (self.config.smooth_scroll) geometry.effectiveScroll(source_offset, self.scroll_held, self.scroll_glide) else 0; }
@@ -399,10 +414,13 @@ pub const State = struct {
         // shows the newest drawable at the next refresh.
         const interactive = self.requests.pending();
         const delay = if (interactive and !self.last_build_interactive) 0 else self.pacer.delay(env.now, fps);
-        // Display-locked ticks already arrive one shader interval apart; only
-        // their jitter can read as early. Deferring them by that jitter would
-        // move the build off the refresh it was ticked for.
-        const tolerance: f64 = if (self.animation_display_locked and !interactive) 0.25 / geometry.smax(f64, 1, fps) else 0.00025;
+        // A trackpad sample or display tick can arrive slightly ahead of
+        // its refresh. A timer round trip here can miss the whole frame.
+        const fresh_scroll = !interactive and self.config.smooth_scroll and
+            env.key_window and !env.low_power and env.thermal < 2 and
+            self.envelope.last_event_time > 0 and env.now - self.envelope.last_event_time < 1 / fps;
+        const allow_jitter = fresh_scroll or (self.animation_display_locked and !interactive);
+        const tolerance: f64 = if (allow_jitter) 0.25 / fps else 0.00025;
         if (delay > tolerance) {
             self.redraw_pending = true; result.outcome = 4; result.delay = delay;
             if (!self.coalesced_scheduled) {
@@ -420,8 +438,11 @@ pub const State = struct {
         self.redraw_pending = false;
         self.draw_pacing_serial +%= 1;
         if (self.draw_pacing_serial == 0) self.draw_pacing_serial = 1;
-        self.draw_pacing = .{ .token = self.draw_pacing_serial, .before = self.pacer, .marked_at = env.now };
-        self.pacer.markBuild(env.now);
+        // Charge early scroll builds to their scheduled slot. Repeated
+        // short intervals must not raise the sustained frame rate.
+        const marked_at = if (fresh_scroll) env.now + delay else env.now;
+        self.draw_pacing = .{ .token = self.draw_pacing_serial, .before = self.pacer, .marked_at = marked_at };
+        self.pacer.markBuild(marked_at);
         self.last_build_interactive = interactive;
         return result;
     }
@@ -819,16 +840,18 @@ test "wheel response settles without changing held motion or pacing policy" {
     state.noteScroll(0, env, &actions);
     state.noteScroll(120, env, &actions);
     try std.testing.expect(state.shouldAnimate(env));
-    try std.testing.expectEqual(@as(f64, 50), state.effectiveScroll(0));
+    try std.testing.expectEqual(@as(f64, 100), state.effectiveScroll(0));
     state.updateMotion(10.001);
     const first = state.effectiveScroll(0);
-    try std.testing.expect(first >= 0.5 and first < 50);
+    try std.testing.expect(first >= 0.5 and first < 100);
     // A subsequent opposite wheel impulse reverses the bounded offset rather
     // than overshooting the newest model viewport or extending its old tail.
     env.now = 10.002;
     state.noteScroll(-120, env, &actions);
     try std.testing.expect(state.effectiveScroll(0) < 0);
     state.updateMotion(env.now + 1.0 / 60.0);
+    try std.testing.expect(state.effectiveScroll(0) < 0);
+    state.updateMotion(env.now + 0.1);
     try std.testing.expectEqual(@as(f64, 0), state.effectiveScroll(0));
     try std.testing.expectEqual(@as(f64, 0), state.scroll_last_time);
     try std.testing.expect(!state.shouldAnimate(env));
@@ -866,8 +889,8 @@ test "wheel animation timer follows interactive budgets then restores shader cad
                     state.noteScroll(0, env, &actions);
                     state.noteScroll(120, env, &actions);
                     try std.testing.expectEqual(1 / interactiveFPS(key, thermal, low_power, maximum), state.animation_interval.?);
-                    state.updateMotion(env.now + 1.0 / 60.0);
-                    env.now += 1.0 / 60.0;
+                    env.now += 0.1;
+                    state.updateMotion(env.now);
                     state.updateAnimation(env, &actions);
                     try std.testing.expectEqual(1 / animatedShaderFPS(key, thermal, low_power, maximum), state.animation_interval.?);
                     state.config.shader_mode = 0;
@@ -877,6 +900,60 @@ test "wheel animation timer follows interactive budgets then restores shader cad
                 }
             }
         }
+    }
+}
+
+test "early trackpad samples keep the display cadence without gaining extra frames" {
+    for ([_]i64{ 60, 120 }) |fps| {
+        var state = State.init(10);
+        var env = Environment{ .now = 10, .has_view = true, .has_source = true, .visible = true, .key_window = true, .maximum_fps = fps };
+        var actions = Actions{};
+        state.pacer.markBuild(10);
+        const interval = 1 / @as(f64, @floatFromInt(fps));
+        for (1..121) |i| {
+            const due = 10 + interval * @as(f64, @floatFromInt(i));
+            env.now = due - 0.0015;
+            state.updateHeld(0, 12, env, &actions);
+            const draw = state.beginDraw(env, &actions);
+            try std.testing.expectEqual(@as(u32, 0), draw.outcome);
+            try std.testing.expectApproxEqAbs(due, state.pacer.last_build_time, 1e-10);
+            state.finishDraw(draw.generation, true, env, &actions);
+            env.now = due + interval / 2;
+            state.updateHeld(1, 1, env, &actions);
+            const early = state.beginDraw(env, &actions);
+            try std.testing.expectEqual(@as(u32, 4), early.outcome);
+            state.finishDraw(early.generation, false, env, &actions);
+        }
+    }
+}
+
+test "routed scroll accelerates the TUI reply without shifting or animating the screen" {
+    var state = State.init(10);
+    var env = Environment{ .now = 10, .has_view = true, .has_source = true, .visible = true, .key_window = true, .maximum_fps = 120 };
+    state.noteRoutedScroll(env);
+    try std.testing.expectEqual(@as(f64, 120), state.targetFPS(env, null));
+    try std.testing.expect(!state.shouldAnimate(env) and state.effectiveScroll(0) == 0);
+    env.low_power = true;
+    try std.testing.expectEqual(@as(f64, 60), state.targetFPS(env, null));
+    env.now += 0.16;
+    try std.testing.expectEqual(staticFPS(true, 0, true), state.targetFPS(env, null));
+}
+
+test "trackpad motion takes over an in-flight wheel glide, even on a whole row" {
+    for ([_]f64{ 0, 12.25 }) |held| {
+        var state = State.init(10);
+        var env = Environment{ .now = 10, .has_view = true, .has_source = true, .visible = true, .key_window = true, .cell_height_pixels = 40 };
+        var actions = Actions{};
+        state.noteScroll(40, env, &actions);
+        env.now += 0.01;
+        state.noteScroll(40, env, &actions);
+        env.now += 0.01;
+        state.noteScroll(40, env, &actions);
+        try std.testing.expectApproxEqAbs(40 + geometry.decayedGlide(40, 0.01), state.scroll_glide, 0.000001);
+        state.updateHeld(held, -3, env, &actions);
+        try std.testing.expectEqual(held, state.effectiveScroll(0));
+        try std.testing.expectEqual(@as(f64, 0), state.scroll_last_time);
+        try std.testing.expect(!state.shouldAnimate(env));
     }
 }
 

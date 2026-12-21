@@ -803,6 +803,58 @@ if CommandLine.arguments.contains("--wheel-test") {
               term.currentTopRow == term.liveScreenTopRow
                   && bottomClearedRemainder)
 
+        let edges = MainActor.assumeIsolated {
+            let speed = max(0.2, Preferences.shared.scrollSpeed)
+            // Reversing by one point should leave one point of the original
+            // motion, even while the integer viewport is still at an edge.
+            core.scrollWheel(with: preciseWheelEvent(2))
+            core.scrollWheel(with: preciseWheelEvent(-1))
+            let bottom = abs(core.scrollAccumulatorForTesting - speed) < 0.001
+            core.scrollTo(row: 0)
+            core.scrollWheel(with: preciseWheelEvent(-2))
+            core.scrollWheel(with: preciseWheelEvent(1))
+            let top = abs(core.scrollAccumulatorForTesting + speed) < 0.001
+            core.scrollTo(row: term.liveScreenTopRow)
+            return top && bottom
+        }
+        check("smooth scroll: reversing within a partial row does not snap at either edge", edges)
+
+        let toggled = MainActor.assumeIsolated {
+            let speed = max(0.2, Preferences.shared.scrollSpeed)
+            let height = core.cellSize.height
+            core.scrollWheel(with: preciseWheelEvent(1))
+            let moved = core.visualScrollOffset > 0
+            core.smoothScroll = false
+            let start = term.currentTopRow
+            core.scrollWheel(with: preciseWheelEvent(1))
+            let snapped = core.visualScrollOffset == 0 && term.currentTopRow == start
+            let total = Int32(ceil(height / speed))
+            core.scrollWheel(with: preciseWheelEvent(total - 1))
+            let oneLine = term.currentTopRow == start - 1 && core.visualScrollOffset == 0
+            core.smoothScroll = true
+            core.scrollWheel(with: preciseWheelEvent(1))
+            let resumed = core.visualScrollOffset > 0
+            core.scrollTo(row: term.liveScreenTopRow)
+            return moved && snapped && oneLine && resumed
+        }
+        check("smooth scroll: toggling preserves trackpad distance and resets fractional offsets", toggled)
+
+        let scrolledLabel = MainActor.assumeIsolated {
+            let view = CmdyTerminalSurface(frame: NSRect(x: 0, y: 0, width: 360, height: 140))
+            defer { view.terminate() }
+            view.feed(text: (0..<30).map {
+                "\u{1b}]8;;https://example.org/\($0)\u{7}row \($0)\u{1b}]8;;\u{7}\r\n"
+            }.joined())
+            view.scrollTo(row: 10)
+            view.scrollWheel(with: preciseWheelEvent(3))
+            let offset = view.visualScrollOffset
+            let fringe = NSPoint(x: view.cellSize.width / 2, y: view.bounds.maxY - offset / 2)
+            let next = NSPoint(x: fringe.x, y: fringe.y - view.cellSize.height)
+            return offset > 0 && view.linkURL(at: fringe)?.absoluteString == "https://example.org/9"
+                && view.linkURL(at: next)?.absoluteString == "https://example.org/10"
+        }
+        check("smooth scroll: hyperlink hit testing follows both partially visible rows", scrolledLabel)
+
         // A partial upward gesture can exist while yDisp is still at the live
         // tail. When new output advances that tail, the old pixel remainder
         // must not lift the first row into window chrome.

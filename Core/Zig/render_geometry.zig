@@ -82,16 +82,18 @@ pub fn effectiveScroll(source: f64, held: f64, glide: f64) f64 {
 }
 pub fn decayedGlide(value: f64, elapsed: f64) f64 {
     if (!std.math.isFinite(value) or !std.math.isFinite(elapsed)) return 0;
-    // This offset eases discrete wheel steps after the model has moved. Keep
-    // the transition brief: a long tail delays the complete target viewport
-    // after the wheel has stopped. Precise gestures use the held pixel offset.
-    const next = value * exp(-600 * smax(f64, 0.001, smin(f64, 0.05, elapsed)));
+    // Bridge consecutive notches across several display refreshes. Half the
+    // distance is covered in ~9 ms, 95% in ~38 ms, independent of refresh rate.
+    // Expire old motion entirely after a pause in presentation.
+    if (elapsed >= 0.1) return 0;
+    const next = value * exp(-80 * smax(f64, 0, elapsed));
     return if (@abs(next) < 0.5) 0 else next;
 }
 pub fn accumulatedGlide(current: f64, impulse: f64, cell_height: f64) f64 {
     if (!std.math.isFinite(current) or !std.math.isFinite(impulse)) return 0;
     const height = if (std.math.isFinite(cell_height) and cell_height > 0) cell_height else 16;
-    const cap = smax(f64, 1, height * 1.25);
+    // Leave an immediate half-row response to a common three-line notch.
+    const cap = smax(f64, 1, height * 2.5);
     return smax(f64, -cap, smin(f64, cap, current + impulse));
 }
 pub fn scrollSelfAnimates(glide: f64) bool { return std.math.isFinite(glide) and @abs(glide) >= 0.5; }
@@ -198,7 +200,7 @@ test "cursor pursuit preserves frozen Float rate and settling" {
     try std.testing.expectApproxEqAbs(@as(f32, 0), cursorOpacity(true, true, 10.6, 10, 22), 0.0001);
 }
 
-test "wheel ease retains motion and settles monotonically within one 60 Hz interval" {
+test "wheel glide spans refreshes at 60 and 120 Hz and expires within 100 ms" {
     for ([_]f64{ 16, 40, 80, 160 }) |height| {
         for ([_]f64{ -1, 1 }) |direction| {
             const start = accumulatedGlide(0, direction * height * 3, height);
@@ -206,14 +208,18 @@ test "wheel ease retains motion and settles monotonically within one 60 Hz inter
             try std.testing.expect(@abs(first) >= 0.5 and @abs(first) < @abs(start));
             try std.testing.expect(first * direction > 0);
             var position = start;
-            for (0..17) |_| {
+            for (0..100) |_| {
                 const next = decayedGlide(position, 0.001);
                 try std.testing.expect(@abs(next) <= @abs(position));
                 try std.testing.expect(next == 0 or next * direction > 0);
                 position = next;
             }
             try std.testing.expectEqual(@as(f64, 0), position);
-            try std.testing.expectEqual(@as(f64, 0), decayedGlide(start, 1.0 / 60.0));
+            const at_120 = decayedGlide(start, 1.0 / 120.0);
+            const at_60 = decayedGlide(start, 1.0 / 60.0);
+            try std.testing.expect(@abs(at_60) > 0.5 and @abs(at_60) < @abs(at_120));
+            try std.testing.expectApproxEqAbs(at_60, decayedGlide(at_120, 1.0 / 120.0), 0.000001);
+            try std.testing.expectEqual(@as(f64, 0), decayedGlide(start, 0.1));
             try std.testing.expectEqual(@as(f64, 0), decayedGlide(start, 2));
         }
     }
